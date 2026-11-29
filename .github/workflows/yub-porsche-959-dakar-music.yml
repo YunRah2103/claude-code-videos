@@ -1,0 +1,145 @@
+name: YUB 005 supplied music master
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub-porsche-959-dakar-music.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  EPISODE: videos/porsche-959-dakar
+  GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+  GEMINI_TTS_VOICE: Orus
+  TRANSFER_BRANCH: yub-artifact-transfer/porsche-959-dakar-music
+  PICTURE_RUN: '46296213284'
+
+jobs:
+  remix:
+    if: github.actor == 'YunRah2103' && github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Advertise a one-use key for the supplied soundtrack
+        run: |
+          umask 077
+          transfer="$RUNNER_TEMP/dakar-music"
+          mkdir "$transfer"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$transfer/private.pem" 2>/dev/null
+          openssl pkey -in "$transfer/private.pem" -pubout > "$transfer/public.pem"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/.github/dakar-music.pub" \
+            -f message="Advertise the Dakar audio transfer key for run $GITHUB_RUN_ID" \
+            -f branch="$TRANSFER_BRANCH" \
+            -f content="$(base64 -w0 "$transfer/public.pem")" >/dev/null
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Receive and verify the encrypted music excerpt
+        run: |
+          python - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import time
+
+          root = Path(os.environ["RUNNER_TEMP"])/"dakar-music"
+          repo = "repos/"+os.environ["GITHUB_REPOSITORY"]
+          branch = os.environ["TRANSFER_BRANCH"]
+          key_id = hashlib.sha256((root/"public.pem").read_bytes()).hexdigest()
+
+          for _ in range(70):
+              result = subprocess.run(["gh","api",f"{repo}/contents/.github/dakar-music-receipt.json?ref={branch}",
+                                       "--jq",".content"],capture_output=True)
+              if result.returncode == 0:
+                  receipt = json.loads(base64.b64decode(result.stdout))
+                  if receipt.get("key_id") == key_id:
+                      break
+              elif b"404" not in result.stderr:
+                  raise SystemExit("Unable to read the audio transfer receipt.")
+              time.sleep(10)
+          else:
+              raise SystemExit("Timed out waiting for the supplied music.")
+
+          if not re.fullmatch(r"[0-9a-f]{40}",receipt["blob"]):
+              raise SystemExit("Invalid encrypted music reference.")
+          data = base64.b64decode(subprocess.check_output(
+              ["gh","api",f"{repo}/git/blobs/{receipt['blob']}","--jq",".content"]))
+          key = subprocess.check_output(
+              ["openssl","pkeyutl","-decrypt","-inkey",str(root/"private.pem"),
+               "-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256"],
+              input=base64.b64decode(receipt["wrapped"]))
+          if len(key) != 48:
+              raise SystemExit("Invalid audio transfer key.")
+          music = subprocess.check_output(
+              ["openssl","enc","-d","-aes-256-ctr","-K",key[:32].hex(),"-iv",key[32:].hex()],
+              input=data)
+          if hashlib.sha256(music).hexdigest() != receipt["sha256"]:
+              raise SystemExit("Supplied music failed SHA-256 verification.")
+          (root/"music.m4a").write_bytes(music)
+          (root/"private.pem").unlink()
+          PY
+      - name: Resolve the key for the original Orus take
+        id: audio
+        run: |
+          key="$(python -m tools.yub_narration key "$EPISODE/narration.json")"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: out/.gemini-tts/${{ steps.audio.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.audio.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Conform the same narration and mix the supplied music
+        env:
+          RECORDING: out/.gemini-tts/${{ steps.audio.outputs.key }}.wav
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install -r requirements.txt scipy
+          python "$EPISODE/audio.py" "$RECORDING" out/conformed.wav out/revised.wav \
+            --music "$RUNNER_TEMP/dakar-music/music.m4a"
+      - name: Retrieve the verified original picture
+        run: |
+          gh run watch "$PICTURE_RUN" --interval 30 --exit-status --repo "$GITHUB_REPOSITORY" > out/picture-status.log
+          gh run download "$PICTURE_RUN" --name yub-master-porsche-959-dakar-1 \
+            --dir out/original --repo "$GITHUB_REPOSITORY"
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path("out/original")
+          manifest = json.loads((root/"production.json").read_text())
+          master = root/"Yub-005-Porsche-959-Dakar.mp4"
+          with master.open("rb") as source:
+              assert hashlib.file_digest(source,"sha256").hexdigest() == manifest["video"]["sha256"]
+          assert master.name == manifest["video"]["member"]
+          assert master.stat().st_size == manifest["video"]["bytes"]
+          PY
+      - name: Remux and verify unchanged picture packets
+        run: |
+          original=out/original/Yub-005-Porsche-959-Dakar.mp4
+          revised=out/Yub-005-Porsche-959-Dakar.mp4
+          ffmpeg -v error -i "$original" -i out/revised.wav -map 0:v:0 -map 1:a:0 \
+            -c:v copy -c:a aac -b:a 256k -movflags +faststart "$revised"
+          hash_video() { ffmpeg -v error -i "$1" -map 0:v:0 -c:v copy -f hash -hash sha256 -; }
+          test "$(hash_video "$original")" = "$(hash_video "$revised")"
+          ffmpeg -v error -xerror -i "$revised" -f null -
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: porsche-959-dakar
+          video: out/Yub-005-Porsche-959-Dakar.mp4
+      - name: Remove the one-use transfer branch
+        if: success()
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$TRANSFER_BRANCH"
