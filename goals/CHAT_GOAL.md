@@ -31,7 +31,7 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
 ```json
 {
   "version": 1,
-  "status": "active",
+  "status": "cancelled",
   "goal_id": "yub-intelligence-001",
   "objective": "Build a genuinely useful zero-additional-cost TikTok-first vidIQ alternative for Yub Cars.",
   "scope": {
@@ -90,7 +90,8 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
     "Implemented evidence-ranked story queue, original production briefs and Metricool import with missing data handling.",
     "Verified authorized Metricool TikTok analytics retrieval; private snapshot export supplied to user outside repository.",
     "Committed research and setup documentation and reproducible Node tests; 17 assertions passed on exact HTML source.",
-    "Added research desk with dated historical US hashtag observations from TikTok Creative Center; no current UK automotive demand claim. Added idea import and combined backup/restore. Delivered private HTML edition with 15 actual snapshots embedded outside public repository; tested 21 assertions in mocked DOM, including initial data count."
+    "Added research desk with dated historical US hashtag observations from TikTok Creative Center; no current UK automotive demand claim. Added idea import and combined backup/restore. Delivered private HTML edition with 15 actual snapshots embedded outside public repository; tested 21 assertions in mocked DOM, including initial data count.",
+    "User requested removal of the dashboard in favor of direct ChatGPT idea discovery and comparison."
   ],
   "evidence": [
     "Commit 958a812166785c9e1283bcffb5ab49a759b568e8",
@@ -111,15 +112,11 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
     "Chromium navigation blocked by administrator; true browser testing requires supported environment or user testing.",
     "Public repo: no private analytics or credentials."
   ],
-  "next_step": "Review actual current automotive sources if accessible; implement explicit source observation dates, timezone-safe imports and improved usability. Real browser UI test requires supported environment. No fake trends or paid APIs. Stop if blocked.",
+  "next_step": null,
   "last_updated_utc": "2026-11-29",
   "scheduler": {
-    "title": "Yub Intelligence Goal",
-    "status": "scheduled",
-    "first_run_utc": "2026-11-29T21:50:23Z",
-    "frequency": "hourly",
-    "max_occurrences": 8,
-    "note": "Automation identifier intentionally omitted from public repository; manage via ChatGPT tasks."
+    "status": "replaced",
+    "note": "Dashboard project cancelled by user. Independent ChatGPT idea research task replaces it; no GitHub dependency."
   }
 }
 ```
