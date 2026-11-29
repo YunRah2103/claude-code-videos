@@ -49,6 +49,17 @@ def animate(scene, args):
 
 def render(args):
     scene = setup(args)
+    # Keep the warehouse colour in the background and use more neutral car reflections.
+    for name, color, power_multiplier in (
+        ("Key strip softbox", (.88, .93, 1.), .86),
+        ("Front white card", (.90, .95, 1.), .94),
+        ("Left warm edge", (1., .87, .73), .73),
+        ("Rear blue veil", (.60, .75, 1.), .62),
+        ("Neutral automotive softbox", (1., .97, .93), .91),
+    ):
+        lamp = scene.objects[name].data
+        lamp.color = color
+        lamp.energy *= power_multiplier
     collection = load(args.master.resolve())
     if args.motion:
         animate(scene, args)

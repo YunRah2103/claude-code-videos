@@ -55,8 +55,8 @@ def shaders():
     opts = {"Coat Weight": .52, "Coat Roughness": .115}
     pbr = lambda name, rgb, rough, metal=0, **kw: surface("F1 | " + name, rgb, rough, metal, **kw)
     return {
-        "paint": grain(pbr("magnesium silver metallic", (.42, .47, .53), .215, .74, **opts),
-                       1250, .085, .000015),
+        "paint": pbr("magnesium silver metallic", (.371, .377, .387), .303, .82,
+                     **{"Coat Weight": .285, "Coat Roughness": .20}),
         "rubber": grain(pbr("satin tyre rubber", (.023, .024, .026), .49), 262, .16, .00038),
         "trim": grain(pbr("moulded graphite trim", (.032, .037, .043), .39), 270, .14, .00028),
         "black": pbr("grille and anodized backing", (.018, .022, .026), .33, .36),
