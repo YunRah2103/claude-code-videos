@@ -1,0 +1,37 @@
+{
+  "approval": "publish-to-tiktok-and-youtube",
+  "production": {
+    "version": 1,
+    "episode": "porsche-959-cinematic",
+    "video": {
+      "member": "Yub-004-Porsche-959-Orus.mp4",
+      "bytes": 34904729,
+      "sha256": "7c2174045ec3d7262f44772809e7360992a3c78a7fca5fceb84af868081d8c13"
+    },
+    "publish": {
+      "accounts": {
+        "tiktok": "yub_cars",
+        "youtube": "Yub_cars"
+      },
+      "captions": {
+        "tiktok": "Imagine needing to change the law to drive your Porsche 💀 #porsche #porsche959 #supercars #cartok",
+        "youtube": "Bill Gates and other collectors pushed for an exemption after the Porsche 959 failed to meet US import requirements. Show or Display took effect on 13 August 1999 and created a conditional import route for eligible historically or technologically significant vehicles. Cinematic dramatisation with AI narration. Porsche 959 model by Luis Lara / Wire Wheels Club.\n\n#porsche #porsche959 #supercars #cartok #Shorts"
+      },
+      "tiktok": {
+        "allow_comment": true,
+        "allow_duet": false,
+        "allow_stitch": false,
+        "commercialContentType": "none"
+      },
+      "youtube": {
+        "madeForKids": false,
+        "containsSyntheticMedia": true,
+        "title": "Why America blocked Bill Gates' Porsche"
+      }
+    }
+  },
+  "source": {
+    "artifact_id": 15318102454
+  },
+  "scheduled_for": "2026-11-29T16:00:00+00:00"
+}
