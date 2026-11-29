@@ -97,7 +97,15 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
     "Browser UI not tested yet; do not label full dashboard verified."
   ],
   "next_step": "Add evidence-based trend/idea ranking and research workflow. Verify free data access through official sources; add reproducible tests and documentation. Then improve own analytics import and test UI. Do not spend vidIQ/TinyFish credits or use paid tools; no scraping bypass. Keep changes within scoped paths. Check whether existing free Metricool access supports authorized analytics; never commit actual private values.",
-  "last_updated_utc": "2026-11-29"
+  "last_updated_utc": "2026-11-29",
+  "scheduler": {
+    "title": "Yub Intelligence Goal",
+    "status": "scheduled",
+    "first_run_utc": "2026-11-29T21:50:23Z",
+    "frequency": "hourly",
+    "max_occurrences": 8,
+    "note": "Automation identifier intentionally omitted from public repository; manage via ChatGPT tasks."
+  }
 }
 ```
 
