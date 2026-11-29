@@ -17,7 +17,7 @@ from tools.yub_narration import RATE, align_lines, decoded, fit_clip, picture_du
 import sfx
 from mix import accelerating_engine, decode, peak
 
-DURATION=23.
+DURATION=22.5
 SR=sfx.SR
 # Sentence ranges preserve the narrator's cadence. Captions use aligned word spans.
 GROUPS=((0,2),(2,5),(5,7),(7,9),(9,12))
@@ -64,9 +64,9 @@ def mix(picture,music,voice,output):
             bed[at:at+len(samples)]+=samples[:,None]*level*np.array([1-max(0,pan),1+min(0,pan)])
 
     cue(0.,sfx.vroom(.48),.11)
-    cue(.19,sfx.stamp(),.18,.37)
-    cue(.30,sfx.thump(.28),.29,.22)
-    cue(.35,sfx.confetti(),.19,-.40)
+    cue(.27,sfx.stamp(),.18,.37)
+    cue(.59,sfx.thump(.28),.29,.22)
+    cue(.62,sfx.confetti(),.19,-.40)
     cue(1.43,sfx.whoosh(.27),.14,-.22)
     cue(3.,sfx.vroom(1.21),.14)
     cue(4.39,sfx.whoosh(.35),.24)
@@ -77,17 +77,18 @@ def mix(picture,music,voice,output):
     cue(10.93,sfx.slide_down(.54),.20,-.19)
     for i,t in enumerate((12.00,12.37,12.72,13.16)):
         cue(t,sfx.stamp(),.22,(i-1.5)*.17)
-    cue(13.90,sfx.ding(840,.69),.18)
-    cue(14.36,sfx.whoosh(.56),.20,.34)
-    cue(15.84,accelerating_engine(),.105,-.15)
-    cue(16.18,sfx.screech(.66),.23)
-    cue(17.78,sfx.whoosh(.54),.22,.29)
-    cue(19.67,sfx.confetti(),.17)
-    cue(20.65,sfx.fall(.50),.18,-.22)
-    cue(21.43,sfx.thump(.3),.17,-.14)
+    cue(13.23,sfx.ding(840,.69),.18)
+    cue(13.79,sfx.whoosh(.56),.20,.34)
+    cue(15.22,accelerating_engine(),.105,-.15)
+    cue(15.58,sfx.screech(.66),.23)
+    cue(17.41,sfx.whoosh(.54),.22,.29)
+    cue(19.24,sfx.confetti(),.17)
+    cue(20.22,sfx.fall(.50),.18,-.22)
+    cue(20.97,sfx.thump(.3),.17,-.14)
 
     instrumental=peak(decode(music,2)[:size],-15.)
     narrator=decode(voice,1)[:size,0]
+    narrator=np.pad(narrator,(0,size-len(narrator)))
     narrator=sosfilt(butter(2,75,btype="highpass",fs=SR,output="sos"),narrator)
     narrator=np.tanh(peak(narrator,.9))*.82
     activity=sosfilt(butter(2,6,fs=SR,output="sos"),np.abs(narrator))

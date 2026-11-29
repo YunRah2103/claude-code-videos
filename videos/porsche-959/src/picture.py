@@ -75,13 +75,13 @@ def frame(stage,t,captions):
     eye,aim,palette,fov,roll=getattr(shots,name)(stage,t-start,t)
     w,h=stage.width,stage.height
     picture=Image.frombytes("RGB",(w,h),stage.draw(eye,aim,t,palette,fov,roll),"raw","RGB",0,-1)
-    tone=grade(w,h,t<3 or 13.8<=t<15.96)
+    tone=grade(w,h,t<3 or 13.23<=t<15.30)
     picture.paste(tone,(0,0),tone)
     title=sub=caption=""
     focus=False
-    if t<3:
+    if t<3 and name!="reject":
         title="EVEN BILL GATES|COULDN’T BUY|HIS WAY OUT."
-    elif 13.91<=t<15.96:
+    elif 13.23<=t<15.30:
         title="1999"
         sub="SHOW OR DISPLAY TAKES EFFECT"
     elif 6.33<=t<7.68:
@@ -90,7 +90,7 @@ def frame(stage,t,captions):
         if line["start"]<=t<line["end"]:
             caption,focus=caption_text(line["text"],KEYS[i])
             break
-    layer=graphics(w,h,title,sub,caption,focus,.18<=t<2.48)
+    layer=graphics(w,h,title,sub,caption,focus,.27<=t<2.48)
     picture.paste(layer,(0,0),layer)
     return picture
 

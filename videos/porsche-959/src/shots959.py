@@ -13,11 +13,11 @@ PORT = ("547f92","c4d8da","ffd6af","68d0dd",.021)
 STORE = ("375460","98bdc5","ffba80","45bdd0",.022)
 OFFICE = ("68505b","edd0b2","ffdc99","acd8ff",.013)
 ROAD = ("6fa2b1","eac6a5","ffdaa5","7ed3ef",.015)
-CUTS = ((0.,"opening"),(1.43,"impact"),(3.,"reveal"),(4.38,"certificate"),
+CUTS = ((0.,"opening"),(.13,"reject"),(.48,"barrier_drop"),(1.43,"impact"),(3.,"reveal"),(4.38,"certificate"),
         (6.33,"warehouse"),(8.14,"waiting"),(9.82,"petition"),
-        (11.70,"stamps"),(13.80,"gate"),(15.96,"launch"),(17.80,"tracking"),
-        (19.55,"receipt"),(21.40,"punchline"))
-DURATION = 23.
+        (11.70,"stamps"),(13.23,"gate"),(15.30,"launch"),(17.43,"tracking"),
+        (19.12,"receipt"),(20.93,"punchline"))
+DURATION = 22.5
 STAMP_TIMES = (12.00,12.37,12.72,13.16)
 WORDS = ("US CUSTOMS","REJECTED","US SAFETY","CERTIFICATE","SHOW OR DISPLAY",
          "1999","1996","1997","1998","IMPORT APPLICATION")
@@ -65,9 +65,9 @@ def port(s, light=False):
             s.obj("box",(x,y,1.98),(.077,.077,1.30),"5e939b")
     s.obj("box",(2.52,1.16,1.98),(1.55,.071,1.25),"355260")
     sign(s,"US CUSTOMS",(2.52,-.28,2.69),(1.79,.26),"254754")
-    s.bar((-1.43,3.10,.05),(-1.43,3.10,3.25),.080,"6c8290",METAL)
-    s.bar((1.52,3.10,.05),(1.52,3.10,3.25),.080,"6c8290",METAL)
-    sign(s,"US CUSTOMS",(.045,3.10,3.22),(2.98,.42),"243f54")
+    s.bar((-1.43,3.10,.05),(-1.43,3.10,2.45),.080,"6c8290",METAL)
+    s.bar((1.52,3.10,.05),(1.52,3.10,2.45),.080,"6c8290",METAL)
+    sign(s,"US CUSTOMS",(.045,3.10,2.42),(2.98,.42),"243f54")
     s.obj("box",(2.51,-.14,1.38),(1.56,.28,.12),"97a7a6",METAL)
     s.obj("soft",(1.84,-1.62,.55),(.29,.42,1.07),"d09643",METAL)
     s.obj("orb",(1.84,-1.65,1.16),(.118,.118,.118),"61de9c" if light else "eb433b",EMIT)
@@ -108,16 +108,29 @@ def officer(s, t, hit=0.):
 
 def opening(s,u,t):
     port(s)
-    y=1.72-.86*ease(0,.40,u)
+    y=1.72-.86*ease(0,.55,u)
     car(s,(.03,y,0),yaw=-.28,spin=u*4,lamps=True)
     s.contacts((.03,y,1.05,2.05),(-1.34,-.80,.39,.42))
-    hit=ease(0,.30,u)
-    barrier(s,.68*(1-hit)+.09*math.sin((u-.30)*36)*math.exp(-7*max(0,u-.30))*hit)
+    hit=ease(.36,.59,u)
+    barrier(s,.68*(1-hit)+.09*math.sin((u-.59)*36)*math.exp(-7*max(0,u-.59))*hit)
     officer(s,t,.62*(1-ease(0,.19,u)))
     person(s,(-1.34,-.80,0),t,scale=1.18,yaw=.23,pitch=-.18*hit,
-           pose=("form","recoil",ease(.28,.69,u)),lean=.22*hit,expression="shock")
-    money(s,u,-1.25,-1.36,1.31)
-    return lerp((-.70,-6.82,2.75),(-.63,-6.37,2.65),ease(0,1.4,u)),(-.26,.25,1.20),PORT,53.,-.015+.026*math.sin(u*43)*math.exp(-5*abs(u-.30))*hit
+           pose=("form","recoil",ease(.52,.89,u)),lean=.22*hit,expression="shock")
+    money(s,u-.26,-1.25,-1.36,1.31)
+    return lerp((-.70,-6.82,2.75),(-.63,-6.37,2.65),ease(0,1.4,u)),(-.26,.25,1.20),PORT,53.,-.015+.026*math.sin(u*43)*math.exp(-5*abs(u-.59))*hit
+
+
+def reject(s,u,t):
+    port(s)
+    lift=.66*(1-ease(.015,.14,u))+.11*ease(.20,.36,u)
+    officer(s,t,lift)
+    impact=ease(.13,.17,u)
+    shake=.043*math.sin((u-.15)*61)*math.exp(-8*abs(u-.15))*impact
+    return ((2.69,-2.55,2.17),(2.53,-.05,1.67),PORT,47.,.029+shake)
+
+
+def barrier_drop(s,u,t):
+    return opening(s,t,t)
 
 
 def impact(s,u,t):
@@ -127,7 +140,7 @@ def impact(s,u,t):
     officer(s,t)
     person(s,(-1.53,-1.56,0),t,scale=1.22,yaw=.23,pitch=.17-.22*ease(0,1.5,u),
            pose=("recoil","shrug",ease(.13,1.35,u)),lean=.10,expression="shock")
-    money(s,t,-1.51,-2.03,1.27)
+    money(s,t-.26,-1.51,-2.03,1.27)
     s.contacts((.03,.89,1.1,2.1),(-1.53,-1.56,.40,.48))
     return lerp((-2.64,-4.98,1.79),(-2.29,-4.51,1.70),ease(0,1.6,u)),(-.88,-.12,1.02),PORT,52.,.018
 
@@ -243,7 +256,7 @@ def gate(s,u,t):
 def launch(s,u,t):
     port(s,True)
     barrier(s,1.42)
-    y=.83-5.9*(u/1.84)**1.52
+    y=.83-5.9*(u/2.14)**1.52
     car(s,(-.24,y,0),yaw=-.10+u*.25,spin=u*u*10,lamps=True)
     s.contacts((-.24,y,1.12,2.1))
     for i,(x,_,dy,_) in enumerate(BILLS[:13]):

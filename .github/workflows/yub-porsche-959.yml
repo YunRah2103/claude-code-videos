@@ -36,7 +36,7 @@ jobs:
       - name: Install renderer and mixer dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core libegl1 libgl1-mesa-dri libfluidsynth3 timgm6mb-soundfont
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-dejavu-extra libegl1 libgl1-mesa-dri libfluidsynth3 timgm6mb-soundfont
           python -m pip install -r requirements.txt moderngl scipy
       - name: Test and select production stage
         id: contract
@@ -65,11 +65,13 @@ jobs:
         with:
           path: out/.gemini-tts/${{ steps.contract.outputs.key }}.wav
           key: yub-gemini-v1-${{ steps.contract.outputs.key }}
-      - name: Generate one complete Gemini narration
+      - name: Reuse the cached Gemini take for the revised preview
         if: steps.contract.outputs.preview_run == ''
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python -m tools.yub_narration generate "$EPISODE/narration.json" --output out/narration.wav
+        run: |
+          test -s "out/.gemini-tts/${{ steps.contract.outputs.key }}.wav" || { echo "The already generated Gemini take was not restored. No API request was sent."; exit 1; }
+          python -m tools.yub_narration generate "$EPISODE/narration.json" --output out/narration.wav
       - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
         if: steps.contract.outputs.preview_run == '' && steps.cache.outputs.cache-hit != 'true'
         with:
@@ -87,7 +89,7 @@ jobs:
       - name: Make the first-frame and mixed five-second preview
         if: steps.contract.outputs.preview_run == ''
         run: |
-          python "$EPISODE/src/picture.py" stills out/stage/stills --width 540 --times 0 .23 .44 1.44 3.33 4.96 7.24 8.75 10.8 12.75 14.9 16.4 18.3 20.9 22.7 --captions out/stage/timing.json
+          python "$EPISODE/src/picture.py" stills out/stage/stills --width 540 --times 0 .28 .61 1.44 3.33 4.96 7.24 8.75 10.8 12.75 14.9 16.4 18.3 20.7 22.2 --captions out/stage/timing.json
           python "$EPISODE/src/picture.py" video out/hook.mp4 --width 414 --end 5 --captions out/stage/timing.json
           python "$EPISODE/src/audio.py" mix out/hook.mp4 out/stage/score.wav out/stage/voice.wav out/stage/preview.mp4
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -122,7 +124,7 @@ jobs:
           ]))
           v, a = result["streams"]
           assert (v["codec_name"], v["width"], v["height"], v["avg_frame_rate"]) == ("h264", 1080, 1920, "30/1")
-          assert int(v["nb_frames"]) == 690 and 20 <= float(result["format"]["duration"]) <= 24
+          assert int(v["nb_frames"]) == 675 and 20 <= float(result["format"]["duration"]) <= 24
           assert (a["codec_name"], a["channels"]) == ("aac", 2)
           PY
       - uses: ./.github/actions/yub-master

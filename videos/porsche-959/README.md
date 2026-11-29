@@ -1,6 +1,6 @@
 # YUB 004 · Porsche 959
 
-A 23-second 1080 × 1920 short. It reuses the Phantom Syntopia presenter and Ford GT stage, YUB Gemini synthesis, and the shared Zernio master packaging action.
+A 22.5-second 1080 × 1920 short. It reuses the Phantom Syntopia presenter and Ford GT stage, YUB Gemini synthesis, and the shared Zernio master packaging action.
 
 `yub-porsche-959.yml` first generates and caches one complete Gemini recording and uploads the aligned five-second mix and representative stills. Once those have been reviewed, record the preview run ID and aligned voice SHA-256 in `reviewed.json` to render and package the master with those reviewed assets. This workflow has no social publishing step.
 
