@@ -1,0 +1,133 @@
+name: YUB 004 Porsche 959
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - 'videos/porsche-959/**'
+      - '.github/workflows/yub-porsche-959.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: yub-porsche-959
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '5'
+      EPISODE: videos/porsche-959
+      GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+      GEMINI_TTS_VOICE: Fenrir
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install renderer and mixer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core libegl1 libgl1-mesa-dri libfluidsynth3 timgm6mb-soundfont
+          python -m pip install -r requirements.txt moderngl scipy
+      - name: Test and select production stage
+        id: contract
+        run: |
+          python -X dev -W error::ResourceWarning -m unittest discover -s tests -q
+          python -m unittest discover -s publishing/zernio -q
+          mkdir -p out/stage
+          key="$(python -m tools.yub_narration key "$EPISODE/narration.json")"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+          if [[ -f "$EPISODE/reviewed.json" ]]; then
+            python - "$EPISODE/reviewed.json" >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          import sys
+          approval = json.load(open(sys.argv[1]))
+          run = approval["preview_run"]
+          sha = approval["voice_sha256"]
+          assert type(run) is int and run > 0
+          assert len(sha) == 64 and all(c in "0123456789abcdef" for c in sha)
+          print(f"preview_run={run}")
+          print(f"voice_sha256={sha}")
+          PY
+          fi
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.contract.outputs.preview_run == ''
+        id: cache
+        with:
+          path: out/.gemini-tts/${{ steps.contract.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.contract.outputs.key }}
+      - name: Generate one complete Gemini narration
+        if: steps.contract.outputs.preview_run == ''
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m tools.yub_narration generate "$EPISODE/narration.json" --output out/narration.wav
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.contract.outputs.preview_run == '' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: out/.gemini-tts/${{ steps.contract.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.contract.outputs.key }}
+      - name: Align narration and generate the shared original score
+        if: steps.contract.outputs.preview_run == ''
+        run: |
+          python "$EPISODE/src/audio.py" conform out/narration.wav out/stage/voice.wav out/stage/timing.json
+          cp videos/ford-gt/src/score.py out/stage/
+          python out/stage/score.py
+          rm out/stage/score.py
+          sha256sum out/stage/{voice.wav,timing.json,score.wav} > out/stage/SHA256SUMS
+          cat out/stage/SHA256SUMS
+      - name: Make the first-frame and mixed five-second preview
+        if: steps.contract.outputs.preview_run == ''
+        run: |
+          python "$EPISODE/src/picture.py" stills out/stage/stills --width 540 --times 0 .23 .44 1.44 3.33 4.96 7.24 8.75 10.8 12.75 14.9 16.4 18.3 20.9 22.7 --captions out/stage/timing.json
+          python "$EPISODE/src/picture.py" video out/hook.mp4 --width 414 --end 5 --captions out/stage/timing.json
+          python "$EPISODE/src/audio.py" mix out/hook.mp4 out/stage/score.wav out/stage/voice.wav out/stage/preview.mp4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.contract.outputs.preview_run == ''
+        with:
+          name: yub-porsche-959-preview
+          path: out/stage/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.contract.outputs.preview_run != ''
+        with:
+          name: yub-porsche-959-preview
+          run-id: ${{ steps.contract.outputs.preview_run }}
+          github-token: ${{ github.token }}
+          path: out/stage
+      - name: Render the reviewed production and check delivery specs
+        if: steps.contract.outputs.preview_run != ''
+        env:
+          APPROVED_VOICE_SHA256: ${{ steps.contract.outputs.voice_sha256 }}
+        run: |
+          sha256sum -c out/stage/SHA256SUMS
+          printf '%s  %s\n' "$APPROVED_VOICE_SHA256" out/stage/voice.wav | sha256sum -c -
+          python "$EPISODE/src/picture.py" video out/picture.mp4 --captions out/stage/timing.json
+          python "$EPISODE/src/audio.py" mix out/picture.mp4 out/stage/score.wav out/stage/voice.wav out/Yub-004-Porsche-959.mp4
+          python - <<'PY'
+          import json
+          import subprocess
+          result = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json",
+              "out/Yub-004-Porsche-959.mp4",
+          ]))
+          v, a = result["streams"]
+          assert (v["codec_name"], v["width"], v["height"], v["avg_frame_rate"]) == ("h264", 1080, 1920, "30/1")
+          assert int(v["nb_frames"]) == 690 and 20 <= float(result["format"]["duration"]) <= 24
+          assert (a["codec_name"], a["channels"]) == ("aac", 2)
+          PY
+      - uses: ./.github/actions/yub-master
+        if: steps.contract.outputs.preview_run != ''
+        id: master
+        with:
+          episode: porsche-959
+          video: out/Yub-004-Porsche-959.mp4

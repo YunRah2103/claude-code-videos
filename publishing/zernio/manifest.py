@@ -78,7 +78,9 @@ def metadata(brief):
                       else f"{subject} | {hook}").strip()
     if "youtube_title" not in brief and len(title) > 100:
         title = subject[:100].strip()
-    tags = [re.sub(r"[^a-z0-9]", "", subject.lower()), *brief.get("hashtags", []), "cars", "cartok"]
+    tags = brief.get("hashtags", [])
+    if not brief.get("exact_hashtags", False):
+        tags = [re.sub(r"[^a-z0-9]", "", subject.lower()), *tags, "cars", "cartok"]
     tags = [tag.lstrip("#").lower() for tag in tags]
     require(all(re.fullmatch(r"[a-z0-9_]{1,70}", tag) for tag in tags),
             "Use letters, numbers or underscores for hashtags.")

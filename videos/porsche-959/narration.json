@@ -1,0 +1,32 @@
+{
+  "style": "One clean continuous voice recording. Energetic British automotive storyteller with dry sarcasm. Start speaking immediately. A brisk, purposeful opening, disbelief on 'for years', then build momentum through the collectors and 1999. Land 'changing federal law' as an incredulous punchline. Keep every line moving and leave only quick breaths. Read the exact words. Say 959 as nine five nine, US as U S, and 1999 as nineteen ninety-nine. No music or effects.",
+  "lines": [
+    {
+      "start": 0,
+      "end": 2.95,
+      "text": "America wouldn't let Bill Gates import his Porsche."
+    },
+    {
+      "start": 3.02,
+      "end": 8.98,
+      "text": "His legendary 959 didn't meet US safety requirements, so customs blocked it for years.",
+      "alignment": "His legendary nine five nine didn't meet U S safety requirements so customs blocked it for years."
+    },
+    {
+      "start": 9.48,
+      "end": 13.34,
+      "text": "Gates and other collectors pushed for an exemption."
+    },
+    {
+      "start": 13.91,
+      "end": 17.58,
+      "text": "In 1999, the new rules finally took effect.",
+      "alignment": "In nineteen ninety nine the new rules finally took effect."
+    },
+    {
+      "start": 17.88,
+      "end": 22.96,
+      "text": "Imagine being so rich that buying your dream car involves changing federal law."
+    }
+  ]
+}
