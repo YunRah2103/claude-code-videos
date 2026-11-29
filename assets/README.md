@@ -4,6 +4,7 @@ Check these collections and source loaders before building a vehicle or set. The
 
 | Path | Reusable asset |
 | --- | --- |
+| [vehicles/ferrari-f40](vehicles/ferrari-f40/) | Packed 1987 F40 master in Rosso Corsa with wheel, suspension, clamshell and pop-up lamp controls |
 | [vehicles/porsche_959](vehicles/porsche_959/) | Licensed 1987 vehicle source lock, exact approved shaders and controls for wheel spin, steering, suspension and body placement |
 | [vehicles/porsche_959/variants/dakar.py](vehicles/porsche_959/variants/dakar.py) | Dakar stance, taller tyre sidewalls, period-inspired paint and rally equipment for the approved 959 rig |
 | [environments/dakar](environments/dakar/) | Dune terrain, compacted tracks, desert daylight, service shelter and sand wake |
@@ -15,7 +16,7 @@ Check these collections and source loaders before building a vehicle or set. The
 | [characters](characters/) | Adult-scale, low-contrast inspection officer and restrained background walk controls |
 | [props](props/) | Approved barrier arm, inspection desk, red ink stamp and document set |
 
-The vehicle geometry is fetched from its author's licensed distribution and cached locally. Authored reusable assets live here as Blender Python builders. RGB, normal and roughness maps are downloaded from their CC0 source with pinned hashes; no third-party geometry, Blender downloads, media masters or render caches belong in Git.
+Vehicle assets that permit redistribution can include a packed Blender master under their documented terms. Restricted vehicle geometry is fetched and cached locally. Authored reusable assets live here as Blender Python builders. Set textures are retrieved from their CC0 source with pinned hashes. Keep Blender downloads and render caches in `out/`.
 
 ## Licences and provenance
 
