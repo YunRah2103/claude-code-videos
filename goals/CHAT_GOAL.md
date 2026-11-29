@@ -47,56 +47,67 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
       "id": "A1",
       "test": "Working local-first mobile/desktop dashboard accepts and exports real snapshots without paid API or leaking private analytics.",
       "status": "partial",
-      "evidence": "Dashboard committed; core logic tested, browser UI not yet tested."
+      "evidence": "Exact committed HTML delivered, script and mock DOM persistence tested; real Chromium navigation blocked by administrator policy."
     },
     {
       "id": "A2",
       "test": "Detect competitor outliers with age-matched baseline and measured velocity, distinguish missing metrics from zero; automated tests cover edge cases.",
-      "status": "partial",
-      "evidence": "Four core assertions passed; expand test suite."
+      "status": "passed",
+      "evidence": "17 Node assertions including breakout ratio, interval velocity, validation, missing metrics, deduplication and mock DOM."
     },
     {
       "id": "A3",
       "test": "Document and verify free permitted public trend discovery and competitor collection workflow, including actual source-backed automotive examples if accessible; no restricted scraping.",
-      "status": "pending"
+      "status": "partial",
+      "evidence": "Official Creative Center, Research API and Display API documentation verified; manual permitted research workflow documented. No live automotive trend figures obtained."
     },
     {
       "id": "A4",
       "test": "Rank original automotive video opportunities from evidence with transparent scoring, hooks and production briefs; handle missing data honestly.",
-      "status": "pending"
+      "status": "passed",
+      "evidence": "Evidence-ranked original story queue with explicit scoring components and production brief, tested independent creator scoring."
     },
     {
       "id": "A5",
       "test": "Support own-account performance import (Metricool or TikTok Studio export if available), analytics kept private, recommendations based on retention and engagement.",
-      "status": "pending"
+      "status": "partial",
+      "evidence": "Authorized Metricool query returned 15 actual account posts; adapter and summary tested; watch time/completion unavailable, transfer to local dashboard manual."
     },
     {
       "id": "A6",
       "test": "Deliver usable instructions and end-to-end test evidence, with no extra paid service, no changes to main, no publishing.",
-      "status": "pending"
+      "status": "partial",
+      "evidence": "README, runnable HTML and reproducible tests committed; real browser UI test blocked. No paid APIs, publishing, or main modifications."
     }
   ],
-  "iteration_count": 1,
+  "iteration_count": 2,
   "max_scheduled_iterations": 8,
   "scheduled_iterations_used": 0,
   "automation_id": null,
   "completed": [
     "Added tools/yub-intelligence/index.html with local storage, snapshot entry, import/export, competitor/own filters, age-matched breakout ratios, snapshot velocity and engagement metrics.",
-    "Core JavaScript assertions passed for outlier ratio, velocity, deduplication and sparse sample handling; fetched committed file to verify."
+    "Core JavaScript assertions passed for outlier ratio, velocity, deduplication and sparse sample handling; fetched committed file to verify.",
+    "Implemented evidence-ranked story queue, original production briefs and Metricool import with missing data handling.",
+    "Verified authorized Metricool TikTok analytics retrieval; private snapshot export supplied to user outside repository.",
+    "Committed research and setup documentation and reproducible Node tests; 17 assertions passed on exact HTML source."
   ],
   "evidence": [
     "Commit 958a812166785c9e1283bcffb5ab49a759b568e8",
     "https://github.com/YunRah2103/claude-code-videos/blob/ccr-e1faef6c-0xpkp7/tools/yub-intelligence/index.html",
     "https://ads.tiktok.com/creative/creativeCenter/trends?region=GB",
-    "https://developers.tiktok.com/products/research-api/"
+    "https://developers.tiktok.com/products/research-api/",
+    "5f590ea9d3e67c0f782a0bd3f5f4fb512db9bc5d",
+    "9c1a8ed7552da9138390e530ce6de231cc2adffa",
+    "7036d92864d8d62bdf8fd71f15e8da2a83426f2f"
   ],
   "pending_jobs": [],
   "blockers": [
-    "TikTok Research API restricted to qualifying researchers; no unrestricted free competitor API verified. Manual/public permitted imports are required unless a free authorized source is verified.",
-    "Repository is public: keep private account data, credentials and nonpublic metrics out of all commits and checkpoints.",
-    "Browser UI not tested yet; do not label full dashboard verified."
+    "No verified unrestricted free TikTok competitor feed; manual public snapshots remain necessary.",
+    "Authorized own-account analytics returned null watch time/completion; do not infer them.",
+    "Chromium navigation blocked by administrator; true browser testing requires supported environment or user testing.",
+    "Public repo: no private analytics or credentials."
   ],
-  "next_step": "Add evidence-based trend/idea ranking and research workflow. Verify free data access through official sources; add reproducible tests and documentation. Then improve own analytics import and test UI. Do not spend vidIQ/TinyFish credits or use paid tools; no scraping bypass. Keep changes within scoped paths. Check whether existing free Metricool access supports authorized analytics; never commit actual private values.",
+  "next_step": "Improve actual permitted public automotive research evidence and usability, without fabricating trend signals; add robust time-zone and input validation, import idea queue and explicit data-source provenance. Seek a supported browser testing environment, do not bypass browser restrictions. Stop if no further useful work is possible without user action.",
   "last_updated_utc": "2026-11-29",
   "scheduler": {
     "title": "Yub Intelligence Goal",
