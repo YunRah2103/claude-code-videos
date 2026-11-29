@@ -15,6 +15,10 @@ Successful generations are cached by model, voice, style and transcript. Changin
 Call the reusable workflow from a trusted production workflow. To master the short on GitHub, first upload a same-run artifact with `picture.mp4` and `music.wav` at its root.
 
 ```yaml
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   narration:
     needs: picture
@@ -26,6 +30,6 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 ```
 
-Omit `picture_artifact` to produce a recording for an existing local render. The action runs offline contract tests first and saves successful audio to the Actions cache. The recording and optional master are downloadable build artifacts. Enable the workflow only on trusted branches because the generation step uses the repository secret.
+The caller must grant `contents: read` and `actions: read`. A production completes after the shared packaging action uploads the final mix and downloads its ZIP through the same reader Zernio uses. The job summary contains the artifact ID, download link and full publishing manifest. Downstream jobs receive `master_artifact_id`, `master_artifact_url` and `master_sha256`.
 
-For a publishing-ready master, include an episode `publishing.json` alongside `narration.json`. The finished master artifact contains the MP4 and its production manifest. Its ID and video hash are returned as `master_artifact_id` and `master_sha256` to the calling workflow. See [YUB publishing](../publishing/zernio/README.md) for approval and scheduling.
+An already mixed master produced by another renderer must go through the same `./.github/actions/yub-master` action in its trusted workflow. Pass the episode slug and final MP4 path, with FFprobe available. The action checks for video and audio, packages the MP4 and `production.json`, uploads them and verifies the downloaded artifact. Return its artifact ID with the preview. See [YUB publishing](../publishing/zernio/README.md) for approval and scheduling.

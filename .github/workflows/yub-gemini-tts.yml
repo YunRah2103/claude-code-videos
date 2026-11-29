@@ -1,4 +1,4 @@
-name: YUB Gemini narration
+name: YUB Gemini production
 on:
   workflow_call:
     inputs:
@@ -13,12 +13,15 @@ on:
         default: Fenrir
       picture_artifact:
         description: Artifact containing picture.mp4 and music.wav from the calling run
-        required: false
+        required: true
         type: string
     outputs:
       master_artifact_id:
         description: GitHub Actions artifact ID for the finished MP4 and its production manifest
         value: ${{ jobs.generate.outputs.master_artifact_id }}
+      master_artifact_url:
+        description: Download page for the finished artifact
+        value: ${{ jobs.generate.outputs.master_artifact_url }}
       master_sha256:
         description: SHA-256 of the finished MP4
         value: ${{ jobs.generate.outputs.master_sha256 }}
@@ -28,9 +31,10 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: yub-tts-${{ github.ref }}-${{ inputs.episode || 'jaguar-xj220' }}
+  group: yub-tts-${{ github.ref }}-${{ inputs.episode }}
   cancel-in-progress: false
 
 jobs:
@@ -38,10 +42,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      master_artifact_id: ${{ steps.master.outputs.artifact-id }}
-      master_sha256: ${{ steps.production.outputs.sha256 }}
+      master_artifact_id: ${{ steps.master.outputs.artifact_id }}
+      master_artifact_url: ${{ steps.master.outputs.artifact_url }}
+      master_sha256: ${{ steps.master.outputs.sha256 }}
     env:
-      EPISODE: ${{ inputs.episode || 'jaguar-xj220' }}
+      EPISODE: ${{ inputs.episode }}
       GEMINI_TTS_MODEL: ${{ inputs.model || 'gemini-3.8-flash-tts' }}
       GEMINI_TTS_VOICE: ${{ inputs.voice || 'Fenrir' }}
     steps:
@@ -50,16 +55,23 @@ jobs:
           persist-credentials: false
       - name: Run offline contract tests
         run: python3 -X dev -W error::ResourceWarning -m unittest discover -s tests -p test_gemini_tts.py
+      - name: Require a picture artifact from this run
+        env:
+          PICTURE_ARTIFACT: ${{ inputs.picture_artifact }}
+        shell: bash
+        run: test -n "$PICTURE_ARTIFACT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ inputs.picture_artifact }}
+          path: out/picture-assets
       - name: Resolve recording cache key
         id: narration
-        env:
-          HAS_PICTURE_ARTIFACT: ${{ inputs.picture_artifact != '' }}
         shell: bash
         run: |
           [[ "$EPISODE" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
-          if [[ "$HAS_PICTURE_ARTIFACT" == "true" ]]; then
-            test -f "videos/$EPISODE/publishing.json"
-          fi
+          test -f "videos/$EPISODE/publishing.json"
+          test -s out/picture-assets/picture.mp4
+          test -s out/picture-assets/music.wav
           key="$(python3 -m tools.yub_narration key "videos/$EPISODE/narration.json")"
           printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
@@ -78,21 +90,7 @@ jobs:
         with:
           path: out/.gemini-tts/${{ steps.narration.outputs.key }}.wav
           key: yub-gemini-v1-${{ steps.narration.outputs.key }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: yub-narration-${{ env.EPISODE }}
-          path: out/narration.wav
-          if-no-files-found: error
-          retention-days: 7
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: inputs.picture_artifact
-        with:
-          name: ${{ inputs.picture_artifact }}
-          path: out/picture-assets
       - name: Align and mix to rendered picture
-        id: production
-        if: inputs.picture_artifact
         shell: bash
         run: |
           sudo apt-get update
@@ -102,17 +100,8 @@ jobs:
             --recording out/narration.wav --picture out/picture-assets/picture.mp4 \
             --music out/picture-assets/music.wav --mixer "videos/$EPISODE/src/mix.py" \
             --output "out/$EPISODE.mp4"
-          sha256="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["video"]["sha256"])' "out/$EPISODE.production.json")"
-          printf 'sha256=%s\n' "$sha256" >> "$GITHUB_OUTPUT"
-          mv "out/$EPISODE.production.json" out/production.json
-          printf 'Finished MP4 `%s.mp4` · SHA-256 `%s`\n' "$EPISODE" "$sha256" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: ./.github/actions/yub-master
         id: master
-        if: inputs.picture_artifact
         with:
-          name: yub-master-${{ env.EPISODE }}
-          path: |
-            out/${{ env.EPISODE }}.mp4
-            out/production.json
-          if-no-files-found: error
-          retention-days: 7
+          episode: ${{ inputs.episode }}
+          video: out/${{ inputs.episode }}.mp4

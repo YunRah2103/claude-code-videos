@@ -350,9 +350,24 @@ def schedule(request_path):
         verify_schedule(post, when, targets)
 
 
+def verify_artifact(artifact_id, manifest_path):
+    production = json.loads(manifest_path.read_text(encoding="utf-8"))
+    validate(production)
+    with tempfile.TemporaryDirectory() as directory:
+        video = video_file({"artifact_id": artifact_id}, production, Path(directory))
+        require(sha256(video) == production["video"]["sha256"],
+                "The downloaded artifact MP4 fails SHA-256 verification.")
+    report(f"Artifact {artifact_id} passed Zernio's manifest, filename, byte count and SHA-256 checks.")
+
+
 def main():
     try:
-        command, argument = sys.argv[1:]
+        command, *arguments = sys.argv[1:]
+        if command == "verify-artifact":
+            artifact_id, manifest_path = arguments
+            verify_artifact(int(artifact_id), Path(manifest_path))
+            return 0
+        argument, = arguments
         if command == "schedule":
             schedule(Path(argument))
         elif command == "status":

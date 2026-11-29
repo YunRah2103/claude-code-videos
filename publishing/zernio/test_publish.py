@@ -150,6 +150,14 @@ class SchedulingTests(unittest.TestCase):
             download.return_value = self.artifact(self.video.name, self.video.read_bytes())
             self.assertEqual(publish.video_file(self.request["source"], self.production, self.temp), self.video)
 
+    def test_uploaded_artifact_must_match_the_mp4_sha256(self):
+        self.request_path.write_text(json.dumps(self.production))
+        with patch.object(publish, "video_file", return_value=self.video):
+            publish.verify_artifact(129, self.request_path)
+            self.video.write_bytes(b"\x00\x00\x00\x14ftypmp42")
+            with self.assertRaisesRegex(publish.WorkflowError, "SHA-256 verification"):
+                publish.verify_artifact(129, self.request_path)
+
     def test_drive_download_uses_exact_id_and_bearer_without_renaming(self):
         data = self.video.read_bytes()
         client = unittest.mock.Mock()

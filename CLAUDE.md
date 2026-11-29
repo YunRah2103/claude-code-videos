@@ -22,6 +22,10 @@ Inspect the sheet, then check motion/audio in a short video before the full expo
 Reuse unchanged sprites, voiceover and alignment. Never simplify art to save tokens.
 
 Keep renders/logs in `out/`; don't commit new MP4s, audio mixes or generated frames.
+A finished YUB production must upload its mixed MP4 through the shared master
+action and return the verified GitHub Actions artifact ID. Follow
+[the YUB production workflow](docs/YUB_NARRATION.md#run-in-github-actions).
+Social publication requires the owner's explicit approval.
 Before changing topics, save a short `out/HANDOFF.md`: goal, changed files, commands,
 verified results, next step. Use `/clear` between unrelated tasks, `/usage` to inspect
 usage. Only raise effort for a concrete unresolved problem, then return to low.

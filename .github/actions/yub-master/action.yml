@@ -1,0 +1,75 @@
+name: Package and verify a YUB master
+description: Upload a finished MP4 and publishing manifest and verify the archive with Zernio's artifact reader
+inputs:
+  episode:
+    description: Episode slug matching videos/<episode>/publishing.json
+    required: true
+  video:
+    description: Path to the final MP4 with its finished audio mix
+    required: true
+  expected_sha256:
+    description: Optional SHA-256 pinned by the producer before transporting the MP4
+    required: false
+outputs:
+  artifact_id:
+    description: GitHub Actions artifact ID for Zernio scheduling
+    value: ${{ steps.upload.outputs.artifact-id }}
+  artifact_url:
+    description: Download page for the verified artifact
+    value: ${{ steps.upload.outputs.artifact-url }}
+  sha256:
+    description: SHA-256 of the MP4 inside the artifact
+    value: ${{ steps.package.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+    - id: package
+      name: Check the mixed MP4 and build its production manifest
+      shell: bash
+      env:
+        EPISODE: ${{ inputs.episode }}
+        MASTER_VIDEO: ${{ inputs.video }}
+        EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+      run: |
+        [[ "$EPISODE" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+        stage="$(mktemp -d "$RUNNER_TEMP/yub-master.XXXXXXXX")"
+        cp -- "$MASTER_VIDEO" "$stage/"
+        video="$stage/$(basename -- "$MASTER_VIDEO")"
+        for stream in v a; do
+          codec="$(ffprobe -v error -select_streams "${stream}:0" -show_entries stream=codec_name -of csv=p=0 "$video")"
+          if [[ -z "$codec" ]]; then
+            echo "The finished MP4 is missing a required $stream stream."
+            exit 1
+          fi
+        done
+        python3 -m publishing.zernio.manifest "videos/$EPISODE/publishing.json" "$video" "$stage/production.json"
+        sha256="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["video"]["sha256"])' < "$stage/production.json")"
+        if [[ -n "$EXPECTED_SHA256" && "$sha256" != "$EXPECTED_SHA256" ]]; then
+          echo "The finished MP4 does not match the original SHA-256."
+          exit 1
+        fi
+        printf 'directory=%s\nsha256=%s\n' "$stage" "$sha256" >> "$GITHUB_OUTPUT"
+    - id: upload
+      name: Upload the final MP4 and production.json
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: yub-master-${{ inputs.episode }}-${{ github.run_attempt }}
+        path: ${{ steps.package.outputs.directory }}
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 7
+    - name: Download and verify the artifact through the Zernio reader
+      shell: bash
+      env:
+        ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+        ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        MANIFEST: ${{ steps.package.outputs.directory }}/production.json
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        python3 -m publishing.zernio.publish verify-artifact "$ARTIFACT_ID" "$MANIFEST"
+        {
+          printf '### YUB master\n\nArtifact ID: `%s` · [Download](%s)\n\n' "$ARTIFACT_ID" "$ARTIFACT_URL"
+          printf '```json\n'
+          cat "$MANIFEST"
+          printf '```\n'
+        } >> "$GITHUB_STEP_SUMMARY"
