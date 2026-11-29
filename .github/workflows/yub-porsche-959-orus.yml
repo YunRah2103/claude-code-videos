@@ -1,0 +1,57 @@
+name: YUB cinematic voice revision
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub-porsche-959-orus.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  narration:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GEMINI_TTS_VOICE: Orus
+      GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the Gemini request contract and prepare the read
+        id: audio
+        run: |
+          python3 -m unittest discover -s tests -p test_gemini_tts.py -q
+          mkdir -p out
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          source=Path("videos/porsche-959-cinematic/narration.json")
+          take=json.loads(source.read_text())
+          take["style"]="A professional British automotive documentary narrator. Firm and composed, with controlled energy and a subtle dry smile in the last sentence. Read the whole script in exactly these words in one uninterrupted recording, with brisk clear diction and quick natural breaths. Begin speaking immediately. Say 959 as nine five nine, US as U S, and 1999 as nineteen ninety-nine. Voice only."
+          Path("out/orus-direction.json").write_text(json.dumps(take))
+          PY
+          key="$(python3 -m tools.yub_narration key out/orus-direction.json)"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: cache
+        with:
+          path: out/.gemini-tts/${{ steps.audio.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.audio.outputs.key }}
+      - name: Produce the Orus take
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 -m tools.yub_narration generate out/orus-direction.json --output out/orus.wav
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: out/.gemini-tts/${{ steps.audio.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.audio.outputs.key }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub-004-orus-voice
+          path: out/orus.wav
+          if-no-files-found: error
+          retention-days: 1
