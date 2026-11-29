@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 import shutil
 import sys
+from tempfile import NamedTemporaryFile
 from zipfile import ZipFile
 
 import bpy
@@ -31,8 +32,18 @@ def verified_source(path, cache):
         cache.mkdir(parents=True, exist_ok=True)
         fbx = cache / Path(SOURCE).name
         if not fbx.is_file() or digest(fbx) != FBX_SHA:
-            with ZipFile(path) as bundle, bundle.open(SOURCE) as src, fbx.open("wb") as dest:
-                shutil.copyfileobj(src, dest)
+            part = None
+            try:
+                with ZipFile(path) as bundle, bundle.open(SOURCE) as src:
+                    with NamedTemporaryFile(mode="wb", dir=cache, delete=False) as dest:
+                        part = Path(dest.name)
+                        shutil.copyfileobj(src, dest)
+                if digest(part) != FBX_SHA:
+                    raise ValueError("The FBX member checksum failed.")
+                part.replace(fbx)
+            finally:
+                if part is not None:
+                    part.unlink(missing_ok=True)
         path = fbx
     if not path.is_file() or digest(path) != FBX_SHA:
         raise ValueError("The FBX does not match the verified free McLaren F1 source.")
