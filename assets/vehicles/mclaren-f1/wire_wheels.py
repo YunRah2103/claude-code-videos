@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from assets.materials.yub_cinematic import grain, surface
@@ -156,6 +157,28 @@ def add_opening(root, body, source_name, control_name, property_name, angles):
         driver.expression = f"{math.radians(angle):.12g} * amount"
 
 
+def fit_door_strut(side, body):
+    door = bpy.data.objects[f"door-{side}"]
+    original = bpy.data.objects[f"interior|door{side}-actuator"]
+    start = original.matrix_world.translation.copy()
+    direction = 1. if side == "L" else -1.
+    endpoint = Vector((direction * .751, -.373, .637))
+    anchor = control(f"F1 | {side} strut door attachment", endpoint)
+    bpy.context.view_layer.update()
+    keep_transform(anchor, door)
+    guide = control(f"F1 | {side} strut body attachment", start, body)
+    guide.rotation_mode = "QUATERNION"
+    guide.rotation_quaternion = (endpoint - start).to_track_quat("Y", "Z")
+    bpy.context.view_layer.update()
+    keep_transform(original, guide)
+    telescope = guide.constraints.new("STRETCH_TO")
+    telescope.name = "Follow the dihedral door"
+    telescope.target = anchor
+    telescope.volume = "NO_VOLUME"
+    telescope.keep_axis = "PLANE_Z"
+    telescope.rest_length = (endpoint - start).length
+
+
 def build(source):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(source))
@@ -199,6 +222,8 @@ def build(source):
 
     add_opening(new_root, sprung, "door-R", "Right dihedral door", "door_R", (-13, 66, 30))
     add_opening(new_root, sprung, "door-L", "Left dihedral door", "door_L", (-13, -66, -30))
+    fit_door_strut("L", sprung)
+    fit_door_strut("R", sprung)
     add_opening(new_root, sprung, "hood-C", "Engine cover", "engine_cover", (63, 0, 0))
     add_opening(new_root, sprung, "hood-R", "Rear deck", "rear_deck", (42, 0, 0))
 
