@@ -1,0 +1,43 @@
+{
+  "style": "An adult British automotive storyteller, talking directly to one listener. Relaxed, confident and alert, with a medium-low conversational register, warm tone and a little mischief. Open at a brisk natural pace, give the setback a clean beat, and build momentum through the places. On 'just unfair', let the amusement come through with a small dry smile and an easy downward inflection. Avoid both exaggerated excitement and a grave newsreader voice. Read these exact words as one continuous recording, with short breaths and no ad-libs, music or effects. Say 959 as nine five nine and pronounce Paris-Dakar naturally in English.",
+  "lines": [
+    {
+      "start": 0.08,
+      "end": 2.96,
+      "text": "Porsche took a supercar into one of the hardest races on Earth.",
+      "alignment": "Porsche took a super car into one of the hardest races on Earth."
+    },
+    {
+      "start": 3.18,
+      "end": 6.38,
+      "text": "In 1985, none of their 959s finished.",
+      "alignment": "In nineteen eighty five none of their nine five nines finished."
+    },
+    {
+      "start": 7.09,
+      "end": 9.47,
+      "text": "So they came back in 1986.",
+      "alignment": "So they came back in nineteen eighty six."
+    },
+    {
+      "start": 9.78,
+      "end": 11.89,
+      "text": "This time, they didn't just finish."
+    },
+    {
+      "start": 12.11,
+      "end": 15.26,
+      "text": "First, second and sixth in the Paris-Dakar Rally."
+    },
+    {
+      "start": 15.61,
+      "end": 18.92,
+      "text": "A twin turbo Porsche beating the desert is already ridiculous."
+    },
+    {
+      "start": 19.22,
+      "end": 22.74,
+      "text": "Doing it with a one two finish is just unfair."
+    }
+  ]
+}

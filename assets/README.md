@@ -5,6 +5,8 @@ Check these collections and source loaders before building a vehicle or set. The
 | Path | Reusable asset |
 | --- | --- |
 | [vehicles/porsche_959](vehicles/porsche_959/) | Licensed 1987 vehicle source lock, exact approved shaders and controls for wheel spin, steering, suspension and body placement |
+| [vehicles/porsche_959/variants/dakar.py](vehicles/porsche_959/variants/dakar.py) | Dakar stance, taller tyre sidewalls, period-inspired paint and rally equipment for the approved 959 rig |
+| [environments/dakar](environments/dakar/) | Dune terrain, compacted tracks, desert daylight, service shelter and sand wake |
 | [environments/customs_warehouse](environments/customs_warehouse/) | Approved industrial bay, practical lights, phototextured floor and set dressing |
 | [environments/government_office](environments/government_office/) | Window-lit office, walnut desk and paperwork insert controls |
 | [environments/coastal_road](environments/coastal_road/) | Two-lane asphalt, galvanized barriers, terrain and dusk lighting |

@@ -1,0 +1,155 @@
+name: YUB 005 Porsche 959 Dakar master
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['videos/porsche-959-dakar/reviewed.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: yub-porsche-959-dakar
+  cancel-in-progress: false
+
+env:
+  EPISODE: videos/porsche-959-dakar
+  GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+  GEMINI_TTS_VOICE: Orus
+
+jobs:
+  narration:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Validate preview review and test the narration and publishing contracts
+        id: audio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install -r requirements.txt scipy
+          python -X dev -W error::ResourceWarning -m unittest discover -s tests -q
+          python -m unittest discover -s publishing/zernio -q
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          review = json.loads(Path("videos/porsche-959-dakar/reviewed.json").read_text())
+          assert len(review["reviewed_scenes"]) == 5
+          assert len(review["review_sheet_sha256"]) == 64
+          PY
+          key="$(python -m tools.yub_narration key "$EPISODE/narration.json")"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: cache
+        with:
+          path: out/.gemini-tts/${{ steps.audio.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.audio.outputs.key }}
+      - name: Generate or reuse the single Orus take
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m tools.yub_narration generate "$EPISODE/narration.json" --output out/narration.wav
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: out/.gemini-tts/${{ steps.audio.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.audio.outputs.key }}
+      - name: Mix the conformed narration with original music and rally foley
+        run: python "$EPISODE/audio.py" out/narration.wav out/conformed.wav out/soundtrack.wav
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dakar-soundtrack
+          path: out/soundtrack.wav
+          retention-days: 2
+          if-no-files-found: error
+
+  picture:
+    needs: narration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [1, 24, 47, 70, 93, 116, 139, 162, 185, 208, 231, 254, 277, 300, 323,
+                346, 369, 392, 415, 438, 461, 484, 507, 530, 553, 576, 599, 622, 645, 668]
+    env:
+      FIRST_FRAME: ${{ matrix.start }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install verified Blender and obtain the approved licensed 959
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libxkbcommon0 libsm6 libxfixes3
+          mkdir -p out/assets
+          binary='blender-4.3.2-linux-x64.tar.xz'
+          package="release/Blender4.3/$binary"
+          case "$((FIRST_FRAME % 3))" in
+            0) mirror=https://ftp.halifax.rwth-aachen.de/blender ;;
+            1) mirror=https://mirrors.dotsrc.org/blender ;;
+            2) mirror=https://mirrors.ocf.berkeley.edu/blender ;;
+          esac
+          curl -fsSL --retry 2 --max-time 140 "$mirror/$package" -o "out/$binary" ||
+            curl -fsSL --retry 2 --max-time 140 "https://download.blender.org/$package" -o "out/$binary"
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 "out/$binary" | sha256sum -c -
+          tar -C out -xf "out/$binary"
+          bash assets/vehicles/porsche_959/fetch.sh out/assets
+      - name: Render 23 native Cycles frames
+        run: |
+          set -euo pipefail
+          mkdir -p out/frames out/segments
+          last=$((FIRST_FRAME+22))
+          if ! out/blender-4.3.2-linux-x64/blender -b -t "$(nproc)" --python-exit-code 42 \
+            -P "$EPISODE/picture.py" -- --model out/assets/87_porsche_959_WWC.fbx \
+            --out out/frames --start "$FIRST_FRAME" --end "$last" > out/render.log 2>&1; then
+            tail -n 60 out/render.log
+            exit 1
+          fi
+          test "$(find out/frames -name '*.png' | wc -l)" -eq 23
+          printf -v segment 'out/segments/part-%04d.mp4' "$FIRST_FRAME"
+          ffmpeg -v error -framerate 30 -start_number "$FIRST_FRAME" -i out/frames/%04d.png \
+            -frames:v 23 -vf scale=out_color_matrix=bt709 -an -c:v libx264 -preset fast -crf 12 \
+            -pix_fmt yuv420p -color_primaries bt709 -colorspace bt709 -color_trc bt709 "$segment"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dakar-part-${{ matrix.start }}
+          path: out/segments
+          retention-days: 2
+          if-no-files-found: error
+          compression-level: 0
+
+  master:
+    needs: [narration, picture]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dakar-soundtrack
+          path: out/audio
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: dakar-part-*
+          path: out/segments
+          merge-multiple: true
+      - name: Encode and check the 23-second master
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-open-sans
+          python3 "$EPISODE/master.py" out/segments out/audio/soundtrack.wav out/Yub-005-Porsche-959-Dakar.mp4
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: porsche-959-dakar
+          video: out/Yub-005-Porsche-959-Dakar.mp4
