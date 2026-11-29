@@ -5,6 +5,8 @@ Check these collections and source loaders before building a vehicle or set. The
 | Path | Reusable asset |
 | --- | --- |
 | [vehicles/ferrari-f40](vehicles/ferrari-f40/) | Packed 1987 F40 master in Rosso Corsa with wheel, suspension, clamshell and pop-up lamp controls |
+| [vehicles/mclaren-f1](vehicles/mclaren-f1/) | Original magnesium-silver F1 road-car study with central driver, three seats, V12 bay and independent wheel controls |
+| [vehicles/lamborghini-countach](vehicles/lamborghini-countach/) | Original yellow LP400 Periscopio study with scissor-door hinges, pop-up headlamps and independent wheel controls |
 | [vehicles/porsche_959](vehicles/porsche_959/) | Licensed 1987 vehicle source lock, exact approved shaders and controls for wheel spin, steering, suspension and body placement |
 | [vehicles/porsche_959/variants/dakar.py](vehicles/porsche_959/variants/dakar.py) | Dakar stance, taller tyre sidewalls, period-inspired paint and rally equipment for the approved 959 rig |
 | [environments/dakar](environments/dakar/) | Dune terrain, compacted tracks, desert daylight, service shelter and sand wake |

@@ -1,0 +1,145 @@
+"""Render both YUB road-car masters with the existing warehouse and camera presets."""
+from argparse import ArgumentParser
+import math
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Vector
+
+DIRECTORY = Path(__file__).resolve().parent
+sys.path.insert(0, str(DIRECTORY.parents[1]))
+from assets.environments.customs_warehouse.stage import warehouse
+from assets.lighting.yub_cinematic import camera, colour_grade
+from assets.materials.yub_cinematic import aim, area
+
+CARS = {
+    "mclaren-f1": "McLaren F1",
+    "lamborghini-countach": "Lamborghini Countach LP400",
+}
+SHOTS = {
+    "Front": ((3.70, -5.15, 1.81), (0, -.22, .53), (.51, -1.15, .54), 52),
+    "Rear": ((-3.42, 5.43, 1.74), (0, .23, .54), (-.45, 1.19, .62), 52),
+    "Interior": ((-1.39, .69, 1.02), (.23, -.22, .61), (0, -.32, .67), 30),
+}
+
+
+def load(key):
+    title = CARS[key]
+    collection_name = title + " | YUB Master"
+    with bpy.data.libraries.load(str(DIRECTORY / key / (key + ".blend")), link=False) as (source, target):
+        if collection_name not in source.collections:
+            raise ValueError("Missing master collection: " + collection_name)
+        target.collections = [collection_name]
+    collection = target.collections[0]
+    bpy.context.scene.collection.children.link(collection)
+    return collection, collection.objects[title + " | Placement"]
+
+
+def setup(args):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = args.samples
+    scene.cycles.use_denoising = True
+    scene.cycles.adaptive_threshold = .11
+    scene.cycles.max_bounces = 5
+    scene.cycles.diffuse_bounces = 2
+    scene.cycles.glossy_bounces = 3
+    scene.cycles.transmission_bounces = 4
+    scene.cycles.sample_clamp_indirect = 3
+    scene.render.use_persistent_data = True
+    scene.render.resolution_x = args.width
+    scene.render.resolution_y = round(args.width * 9 / 16)
+    scene.render.resolution_percentage = 100
+    scene.render.fps = args.fps
+    scene.render.image_settings.color_mode = "RGB"
+    scene.render.image_settings.compression = 12
+    colour_grade(scene)
+    scene.view_settings.exposure = -.76
+    warehouse(args.cache, {"bold": bpy.data.fonts.load(str(args.font))})
+    for obj in scene.objects:
+        if obj.name.startswith(("Pallet", "Freight crate", "Impact bollard", "Bollard cap", "Bollard base")):
+            obj.hide_render = True
+    area("Neutral automotive softbox", (0, -.4, 3.85), (0, -.25, .5), 250, (1, .96, .90), 5.3, 1.4)
+    area("Overhead rim strip", (-3.1, 2.7, 2.45), (0, .6, .52), 185, (.85, .91, 1), 4.1, .91)
+    area("Front fill strip", (2.8, -3.6, 2.3), (0, -.5, .65), 165, (1, .95, .9), 3.5, 1.35)
+    return scene
+
+
+def pose(view, eye, target, focus):
+    view.location = eye
+    aim(view, target)
+    view.data.dof.focus_distance = (Vector(focus) - view.location).length
+
+
+def stills(args, scene):
+    collection, _ = load(args.mode)
+    door = collection.objects["Right | door hinge"]
+    for name in args.shot or SHOTS:
+        eye, target, focus, lens = SHOTS[name]
+        if name == "Interior" and args.mode == "lamborghini-countach":
+            eye, target, focus = (1.33, .62, 1.03), (-.11, -.27, .596), (.35, -.29, .65)
+        door.rotation_euler = (math.radians(74 if args.mode == "mclaren-f1" else 67), 0, -.15) if name == "Interior" else (0, 0, 0)
+        if args.mode == "lamborghini-countach":
+            door = collection.objects["Left | door hinge"]
+            door.rotation_euler = (math.radians(73), 0, .10) if name == "Interior" else (0, 0, 0)
+            collection.objects["Right | door hinge"].rotation_euler = (0, 0, 0)
+        else:
+            door.rotation_euler.y = -.29 if name == "Interior" else 0
+        if name == "Interior":
+            area("Cabin bounced light", eye, target, 19, (1, .91, .82), .82, .54)
+        view = camera(name, lens, 9 if name == "Interior" else 7.1)
+        pose(view, eye, target, focus)
+        scene.camera = view
+        scene.render.filepath = str(args.output / (CARS[args.mode].replace(" ", "-") + "-" + name + ".png"))
+        bpy.ops.render.render(write_still=True)
+
+
+def motion(args, scene):
+    _, mclaren = load("mclaren-f1")
+    countach_set, countach = load("lamborghini-countach")
+    mclaren.location = (1.27, -.63, 0)
+    mclaren.rotation_euler.z = -.13
+    countach.location = (-1.32, .13, 0)
+    countach.rotation_euler.z = -.10
+    view = camera("Low dolly past paired supercars", 44, 8)
+    scene.camera = view
+    scene.frame_end = args.fps * 5
+    for frame in range(args.start, (args.end or scene.frame_end) + 1):
+        scene.frame_set(frame)
+        t = (frame - 1) / (scene.frame_end - 1)
+        ease = t * t * (3 - 2 * t)
+        lamp = max(0, min(1, (ease - .28) / .40))
+        for side in ("Left", "Right"):
+            countach_set.objects[side + " | headlamp X"].rotation_euler.x = math.radians(-41 * lamp)
+        pose(view, (-2.42 + 4.14 * ease, -7.85 + .30 * ease, 1.39 - .25 * ease),
+             (.02, -.16, .53), (0, -.66, .57))
+        scene.render.filepath = str(args.output / f"{frame:04}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=(*CARS, "motion"))
+    parser.add_argument("cache", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--font", type=Path, default=Path("/usr/share/fonts/truetype/open-sans/OpenSans-Bold.ttf"))
+    parser.add_argument("--width", type=int, default=1504)
+    parser.add_argument("--samples", type=int, default=24)
+    parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--start", type=int, default=1)
+    parser.add_argument("--end", type=int)
+    parser.add_argument("--shot", nargs="+", choices=SHOTS)
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    args.output = args.output.resolve()
+    args.output.mkdir(parents=True, exist_ok=True)
+    scene = setup(args)
+    if args.mode == "motion":
+        motion(args, scene)
+    else:
+        stills(args, scene)
+
+
+if __name__ == "__main__":
+    main()
