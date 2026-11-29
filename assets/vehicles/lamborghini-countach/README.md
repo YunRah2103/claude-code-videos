@@ -1,7 +1,7 @@
 # Lamborghini Countach LP400
 
 `lamborghini-countach.blend` is an original, reusable YUB Blender vehicle study. Yellow narrow-body LP400 Periscopio with a wingless tail, side NACA ducts, scissor doors, pop-up headlamps and a longitudinal V12 bay.
-The coachwork is hand-profiled from published proportions and reference photographs. The dashboard, mechanical assemblies and underbody are visual approximations.
+The revised wedge uses the [1974 LP400 side reference](https://findblueprints.com/catalog/cars/lamborghini/lamborghini-countach-l-p400-coupe-1974) and dimensions in the sources below. It adds separate bonnet lamps, fitted NACA mouths, rear cooling boxes and period-style wheels. The wheels include brake discs and fixed calipers. The dashboard, mechanical assemblies and underbody are visual approximations.
 
 ## Import and controls
 

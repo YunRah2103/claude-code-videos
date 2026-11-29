@@ -1,7 +1,7 @@
 # McLaren F1
 
 `mclaren-f1.blend` is an original, reusable YUB Blender vehicle study. Magnesium-silver road car with a central driver's seat, two staggered passenger seats and a BMW S70/2-inspired V12 engine bay with gold heat shielding.
-The coachwork is hand-profiled from published proportions and reference photographs. The dashboard, mechanical assemblies and underbody are visual approximations.
+The revised coachwork uses the side and plan views in the [1994 F1 reference drawing](https://getoutlines.com/blueprints/26921/1994-mclaren-f1-coupe-blueprints). Its swept fenders, front optics, roof scoop and rear ventilation are separate modeled regions, and the five-spoke wheels include ventilated discs and fixed calipers. The dashboard, mechanical assemblies and underbody are visual approximations.
 
 ## Import and controls
 

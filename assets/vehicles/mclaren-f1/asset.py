@@ -1,4 +1,4 @@
-"""Build the YUB road-going McLaren F1 in magnesium silver."""
+"""Build the original YUB McLaren F1 road-car master."""
 import math
 from pathlib import Path
 import sys
@@ -7,88 +7,125 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from assets.vehicles.coachwork import Coachwork, edge_shape, fascias, greenhouse, grid, vent_mesh
 from assets.vehicles.road_car import (
-    alloy_wheel, assemble, bodywork, box, cabin, ellipsoid, interior, keep_transform, label, line,
-    materials, panel, pipe, powertrain, profile, skin_height,
+    alloy_wheel, assemble, box, ellipsoid, interior, keep_transform, label, line,
+    materials, panel, pipe, powertrain,
 )
 
 TITLE = "McLaren F1"
-AXLES = (-1.35, 1.368)
-STATIONS = (
-    (-2.171, .645, .374, .024), (-2.10, .775, .409, .032),
-    (-1.99, .853, .446, .045), (-1.73, .895, .530, .074),
-    (-1.43, .911, .650, .057), (-1.14, .896, .659, .074),
-    (-.81, .867, .685, .110), (-.63, .855, .652, .116),
-    (-.32, .863, .628, .112), (0, .889, .634, .110),
-    (.37, .913, .688, .109), (.65, .912, .706, .086),
-    (.91, .908, .729, .066), (1.25, .909, .774, .045),
-    (1.60, .900, .755, .036), (1.88, .885, .718, .046),
-    (2.04, .851, .672, .028), (2.115, .794, .629, .014),
+AXLES = ((-1.329, .312), (1.389, .327))
+# y, half-width, bonnet centre, shoulder, rocker height, rocker inset; all in metres.
+SECTIONS = (
+    (-2.295, .676, .322, .315, .181, .078),
+    (-2.254, .769, .360, .350, .178, .075),
+    (-2.169, .840, .390, .365, .168, .068),
+    (-2.018, .884, .454, .447, .153, .067),
+    (-1.795, .902, .510, .556, .151, .068),
+    (-1.585, .922, .568, .645, .144, .070),
+    (-1.334, .924, .612, .678, .143, .061),
+    (-1.111, .906, .633, .650, .143, .075),
+    (-.915, .887, .660, .629, .139, .084),
+    (-.715, .872, .662, .636, .136, .061),
+    (-.462, .862, .647, .645, .134, .060),
+    (-.076, .864, .654, .657, .134, .069),
+    (.270, .884, .687, .684, .137, .057),
+    (.570, .911, .709, .711, .138, .052),
+    (.907, .916, .736, .738, .143, .046),
+    (1.210, .916, .786, .761, .147, .050),
+    (1.470, .904, .802, .784, .152, .050),
+    (1.760, .895, .792, .771, .158, .045),
+    (1.916, .877, .767, .741, .177, .045),
+    (1.992, .816, .740, .714, .233, .077),
 )
-CANOPY = ((-.821, .719, .683), (-.211, .558, 1.100),
-          (.355, .522, 1.111), (.881, .653, .719))
+CANOPY = ((-.901, .743, .663), (-.318, .495, 1.097),
+          (.185, .472, 1.116), (1.141, .642, .783))
 
 
-def exterior(mat, lid):
-    nose_y = STATIONS[0][0]
-    box("Front carbon splitter", (0, -2.092, .203), (1.61, .173, .049), mat["trim"], .023)
-    box("Main cooling duct", (0, nose_y - .004, .282), (.73, .028, .115), mat["dark"], .024)
-    for x in (-.53, .53):
-        box("Side brake duct", (x, -2.158, .282), (.27, .032, .104), mat["dark"], .025)
-        side = 1 if x > 0 else -1
-        hood = profile(STATIONS, True)
-        outline = ((.476, -1.979), (.590, -1.98), (.759, -1.929),
-                   (.803, -1.704), (.802, -1.551), (.739, -1.536),
-                   (.678, -1.581), (.550, -1.742))
-        bed = [(side * a, y, skin_height(a, y, hood) + .021) for a, y in outline]
-        panel("Smoked headlamp bed", bed, mat["dark"], .009, .004)
-        line("Bonded lens edge", bed + bed[:1], .008, mat["trim"])
-        for dx, y in ((.60, -1.877), (.706, -1.753)):
-            z = skin_height(dx, y, hood) + .020
-            ellipsoid("Projector reflector", (side * dx, y, z), (.049, .070, .017), mat["chrome"])
-            ellipsoid("Projector glass", (side * dx, y - .019, z + .011), (.034, .041, .011), mat["lens"])
-        lens = [(px, py, pz + .017) for px, py, pz in bed]
-        panel("Headlamp cover", lens, mat["glass"], .007, .004)
-        inlet = [(side * a, y, z) for a, y, z in ((.893, .175, .477), (.912, .455, .530),
-                 (.917, .722, .593), (.922, .696, .474), (.900, .505, .425))]
-        panel("Rear-quarter air intake", inlet, mat["dark"], .014, .006)
-        line("Side intake edge", inlet + inlet[:1], .006, mat["trim"])
-    box("Full-width rear grille", (0, 2.114, .469), (1.54, .042, .240), mat["dark"], .041)
-    for index in range(58):
-        x = (index - 28.5) * .025
-        box("Fine grille slot", (x, 2.146, .496), (.0035, .004, .176), mat["trim"], .0008)
+def lamps(shape, side, mat):
+    silhouette = ((.600, -2.130), (.840, -2.118), (.932, -2.029), (.925, -1.844),
+                  (.867, -1.723), (.764, -1.693), (.644, -1.848), (.562, -2.032))
+    outline = tuple((x * side, y) for x, y in silhouette)
+    shape.hood_part("Flush headlamp carbon bucket", outline, mat["dark"], .0045)
+    for dx, y, length in ((.695, -1.980, .050), (.826, -1.915, .062)):
+        x, yy, z = shape.top(side * dx, y, .008)
+        ellipsoid("Sealed optical reflector", (x, yy, z), (.038, length, .013), mat["chrome"])
+        ellipsoid("Projector lens", (x, yy - .015, z + .008), (.024, .025, .012), mat["lens"])
+    shape.hood_part("Bowed flush optical cover", outline, mat["glass"], .023)
+    indicator = tuple((side * x, y) for x, y in
+                      ((.604, -2.182), (.810, -2.164), (.834, -2.139), (.619, -2.142)))
+    shape.hood_part("Slim amber indicator insert", indicator, mat["amber"], .004)
+
+
+def exterior(shape, mat, lid, doors):
+    for side, door, _ in doors:
+        lamps(shape, side, mat)
+        fascias(shape, edge_shape(.47, .246, .292, .053), mat["dark"], True, side=side)
+        shape.side_part("Sculpted triangular cooling intake", side,
+                               ((-.096, .62), (.148, .54), (.516, .19), (.784, .172),
+                                (.676, .485), (.339, .602)), mat["dark"], .005)
+        shape.side_part("Shadow inside side intake", side,
+                        ((.205, .56), (.509, .224), (.758, .195), (.633, .431), (.401, .541)),
+                        mat["trim"], .008)
+        for j in range(4):
+            y = .42 + j * .059
+            line("Fine intake vane", [shape.side(side, y, .46 - .020 * j, .008),
+                                      shape.side(side, y + .058, .32 - .022 * j, .008)], .004, mat["dark"])
+        release = shape.side_part("Recessed handle", side,
+                                  ((.20, .073), (.290, .080), (.324, .125), (.203, .130)), mat["dark"], .005)
+        bpy.context.view_layer.update()
+        keep_transform(release, door)
+        for offset in (0, .147):
+            x = side * (.548 + offset)
+            y = shape.top(x / .816, shape.back)[1] + .019
+            pipe("Rear lamp bevel", (x, y, .638), (x, y + .019, .638), .067, mat["trim"], vertices=64)
+            pipe("Circular tail lens", (x, y + .018, .638), (x, y + .026, .638), .058, mat["red"], vertices=64)
+            pipe("Indicator lens centre", (x, y + .025, .638), (x, y + .032, .638),
+                 .030, mat["amber"] if offset else mat["red"], vertices=48)
+        for level in (.493, .543):
+            for x in (.31, .665):
+                fascias(shape, edge_shape(x, level, .132, .018), mat["dark"], False, side=side)
+        for offset in (-.052, .049):
+            x = side * (.252 + offset)
+            pipe("Recessed stainless exhaust outlet", (x, 1.976, .328), (x, 2.018, .328), .044, mat["chrome"], vertices=48)
+            pipe("Dark exhaust tube", (x, 2.016, .328), (x, 2.020, .328), .036, mat["dark"], vertices=48)
+        for i in range(3):
+            ys = .998 + i * .145
+            vent = shape.hood_part("Engine cover louvre", [(side * x, y) for x, y in
+                                    ((.445, ys), (.560, ys + .005), (.573, ys + .038), (.442, ys + .034))],
+                                   mat["trim"], .005)
+            bpy.context.view_layer.update()
+            keep_transform(vent, lid)
+    fascias(shape, edge_shape(0, .642, .758, .073, power=5), mat["dark"], False)
+    fascias(shape, edge_shape(0, .342, .499, .102, power=4.7), mat["dark"], False)
+    vent_mesh("Inset rear grille mesh", shape, (0, .643), 1.01, .115, False, mat["trim"], .022)
+    for i in range(7):
+        box("Rear diffuser vertical fence", ((i - 3) * .13, 1.977, .245), (.013, .145, .063), mat["trim"], .003)
+    label("Rear model script", "McLaren", (0, 2.024, .618), (math.pi / 2, 0, math.pi), .038, mat["alloy"])
+    label("Nose badge", "McLaren", (0, -2.175, .399), (.37, 0, 0), .030, mat["trim"])
+    scoop_rows = [[(u * w, y, z - .020 * abs(u) ** 2) for u in (-1, -.8, -.45, 0, .45, .8, 1)]
+                  for y, w, z in ((-.264, .146, 1.122), (-.203, .165, 1.148),
+                                   (-.020, .158, 1.151), (.165, .125, 1.120), (.295, .092, 1.077))]
+    grid("Roof ram-air scoop", scoop_rows, mat["paint"])
+    panel("Roof scoop mouth", [(-.130, -.256, 1.108), (.130, -.256, 1.108),
+                              (.115, -.232, 1.135), (-.115, -.232, 1.135)], mat["dark"], .006, .004)
     for side in (-1, 1):
-        for offset in (0, .152):
-            x = side * (.540 + offset)
-            p = (x, 2.146, .503)
-            pipe("Circular ruby lamp", p, (x, 2.165, .503), .066, mat["red"], vertices=64)
-            pipe("Circular lamp centre", (x, 2.166, .503), (x, 2.169, .503), .029,
-                 mat["amber"] if offset else mat["red"], vertices=48)
-        for offset in (0, .087):
-            x = side * (.357 + offset)
-            pipe("Polished exhaust outlet", (x, 2.080, .277), (x, 2.151, .277), .034, mat["chrome"], vertices=48)
-            pipe("Exhaust bore", (x, 2.151, .277), (x, 2.153, .277), .026, mat["dark"], vertices=48)
-    box("Rear number plate mount", (0, 2.157, .476), (.385, .013, .097), mat["trim"], .008)
-    label("Rear vehicle identification", "McLAREN  F1", (0, 2.167, .455), (math.pi / 2, 0, math.pi), .046, mat["white"])
-    label("Nose badge", "McLaren", (0, -2.076, .423), (.31, 0, 0), .046, mat["trim"])
-    bpy.context.view_layer.update()
-    for i in range(9):
-        vent = box("Engine cover extraction slot", (0, .96 + i * .057, .757 + i * .004),
-                   (.79 - i * .024, .021, .013), mat["trim"], .005)
-        keep_transform(vent, lid)
+        w = side * .572
+        line("Windscreen wiper", ((w, -.816, .667), (side * .20, -.890, .687),
+                                 (-side * .135, -.850, .718)), .006, mat["trim"])
 
 
 def build(mat, root, body):
-    lid = bodywork(STATIONS, AXLES, (.347, .358), True, mat["paint"], body)
-    cabin(CANOPY, True, mat, body)
+    shape = Coachwork(SECTIONS, AXLES, ((.365, .362), (.383, .373)), True)
+    doors = greenhouse(CANOPY, True, -.89, .686, body, mat)
+    lid = shape.build(body, mat, -.894, .862, 1.758, doors)
     interior(True, mat)
     powertrain(True, mat)
-    exterior(mat, lid)
-    for index, y in enumerate(AXLES):
-        front = index == 0
+    exterior(shape, mat, lid, doors)
+    for front, (y, radius) in zip((True, False), AXLES):
         for sign in (-1, 1):
-            alloy_wheel((sign * (.785 if front else .747), y, .311 if front else .322), sign,
-                        .311 if front else .322, .236 if front else .303, True, mat, root, front)
+            alloy_wheel((sign * (.780 if front else .745), y, radius), sign,
+                        radius, .234 if front else .312, True, mat, root, front)
 
 
 if __name__ == "__main__":

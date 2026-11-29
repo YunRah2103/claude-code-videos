@@ -2,7 +2,6 @@
 import math
 
 import bpy
-from mathutils import Vector
 
 from assets.materials.yub_cinematic import box, ellipsoid, grain, mesh, pipe, soften, surface
 from assets.vehicles.porsche_959.asset import control, keep_transform
@@ -87,20 +86,10 @@ def profile(stations, rounded):
     return result + [stations[-1]]
 
 
-def skin_height(x, y, stations):
-    """Return a surface level for trim whose outline follows the bonnet."""
-    for a, b in zip(stations, stations[1:]):
-        if a[0] <= y <= b[0]:
-            t = (y - a[0]) / (b[0] - a[0])
-            w, z, crown = (u + (v - u) * t for u, v in zip(a[1:], b[1:]))
-            return z - crown * (abs(x) / w) ** 3
-    raise ValueError("Trim lies outside the coachwork stations")
-
-
 def materials(silver):
     prefix = "F1" if silver else "LP400"
-    colour = (.36, .41, .48) if silver else (.78, .335, .002)
-    paint = surface(prefix + " | coachwork lacquer", colour, .23, .67 if silver else .11,
+    colour = (.27, .31, .37) if silver else (.92, .58, .001)
+    paint = surface(prefix + " | coachwork lacquer", colour, .23, .73 if silver else .06,
                     **{"Coat Weight": .53, "Coat Roughness": .12})
     return {
         "paint": grain(paint, 1250, .07, .00002),
@@ -109,7 +98,7 @@ def materials(silver):
         "dark": surface(prefix + " | deep grilles", (.010, .012, .015), .65),
         "alloy": surface(prefix + " | satin magnesium", (.39, .41, .43), .29, .83),
         "chrome": surface(prefix + " | polished metal", (.64, .67, .70), .16, .95),
-        "glass": surface(prefix + " | laminated glass", (.79, .88, .92), .105,
+        "glass": surface(prefix + " | laminated glass", (.77, .86, .93), .063,
                          **{"Transmission Weight": .99, "IOR": 1.45}),
         "lens": surface(prefix + " | fluted lamp glass", (.91, .94, .98), .17,
                         **{"Transmission Weight": .35, "Coat Weight": .4}),
@@ -119,60 +108,43 @@ def materials(silver):
         "leather": grain(surface(prefix + " | leather",
                                  (.061, .062, .067) if silver else (.22, .068, .041), .53), 380, .20, .00024),
         "insert": grain(surface(prefix + " | upholstery",
-                                 (.21, .22, .23) if silver else (.38, .16, .083), .61), 400, .19, .00045),
+                                 (.18, .20, .23) if silver else (.25, .090, .052), .61), 400, .19, .00045),
         "gold": grain(surface(prefix + " | gold heat shielding", (.79, .48, .09), .33, .88), 170, .27, .0011),
         "white": surface(prefix + " | gauge markings", (.78, .80, .82), .42),
     }
 
 
-def bodywork(stations, axles, arch, rounded, mat, body):
-    rows = profile(stations, rounded)
-    # Keep the central cabin volume open and give the rear deck its own service hinge.
-    nose = [row for row in rows if row[0] <= -.80]
-    deck = [row for row in rows if row[0] >= .65]
-    sill = [nose[-1], *[row for row in rows if -.80 < row[0] < .65], deck[0]]
-    hatch_rows = [row for row in deck if row[0] <= 1.64]
-    hatch = control("Engine cover | hinge X", (0, hatch_rows[0][0], hatch_rows[0][2]), body)
+def revolved(name, origin, sign, track, material, count=96):
+    ox, oy, oz = origin
+    vertices = [(ox + sign * x, oy + radius * math.cos(k * math.tau / count),
+                 oz + radius * math.sin(k * math.tau / count))
+                for x, radius in track for k in range(count)]
+    faces = [(i * count + k, ((i + 1) % len(track)) * count + k,
+              ((i + 1) % len(track)) * count + (k + 1) % count, i * count + (k + 1) % count)
+             for i in range(len(track)) for k in range(count)]
+    if sign > 0:
+        faces = [tuple(reversed(face)) for face in faces]
+    obj = mesh(name, vertices, faces, material)
+    for face in obj.data.polygons:
+        face.use_smooth = True
+    return obj
 
-    def skin(name, points, fraction):
-        return loft(name, [
-            [(w * f, y, z - crown * abs(f) ** 3) for f in fraction]
-            for y, w, z, crown in points
-        ], mat, rounded)
 
-    sections = (-1, -.96, -.84, -.65, -.35, 0, .35, .65, .84, .96, 1)
-    skin("Formed bonnet skin", nose, sections)
-    skin("Cabin left sill", sill, (.92, .97, 1))
-    skin("Cabin right sill", sill, (-1, -.97, -.92))
-    skin("Rear left shoulder", hatch_rows, (.63, .76, .89, 1))
-    skin("Rear right shoulder", hatch_rows, (-1, -.89, -.76, -.63))
-    lid = skin("Hinged engine cover", hatch_rows, (-.622, -.43, -.23, 0, .23, .43, .622))
-    skin("Fixed tail deck", deck[len(hatch_rows) - 1:], sections)
-    bpy.context.view_layer.update()
-    keep_transform(lid, hatch)
-    for sign in (-1, 1):
-        side = []
-        for y, w, z, crown in rows:
-            bottom = .165 + .055 * (abs(y) / 2.15) ** 5
-            for axle, radius, centre in zip(axles, arch, (.311, .322)):
-                # Intersect the tyre arch at the rocker and keep the upper lip on the fender.
-                d = abs(y - axle)
-                if d < radius:
-                    bottom = max(bottom, centre + math.sqrt(radius * radius - d * d))
-            top = z - crown
-            bottom = min(bottom, top - .020)
-            side.append([(sign * (w - inset), y, height) for inset, height in
-                         ((0, top), (.005, top * .55 + bottom * .45),
-                          (.022, top * .18 + bottom * .82), (.045, bottom))])
-        loft("Left quarter panels" if sign == 1 else "Right quarter panels", side, mat, rounded)
-        line("Rolled wheel arch and sill lip", [row[-1] for row in side], .008, mat)
-    for y, w, z, crown in (rows[0], rows[-1]):
-        for direction in (-1, 1):
-            loft("Bumper end cap", [
-                [(direction * w * f, y, top - crown * (f ** 3) * fade) for f in (0, .4, .7, .9, 1)]
-                for top, fade in ((z, 1), (z * .67 + .072, .55), (.218, 0))
-            ], mat, rounded)
-    return hatch
+def radial_detail(name, x, y, z, radii, count, pitch, mat):
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = pitch
+    curve.bevel_resolution = 1
+    for j in range(count):
+        a = math.tau * j / count
+        points = curve.splines.new("POLY").points
+        points.add(len(radii) - 1)
+        for point, (r, angle) in zip(points, radii):
+            point.co = (x, y + r * math.cos(a + angle), z + r * math.sin(a + angle), 1)
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    curve.materials.append(mat)
+    return obj
 
 
 def alloy_wheel(position, sign, radius, width, silver, mat, root, front):
@@ -181,125 +153,101 @@ def alloy_wheel(position, sign, radius, width, silver, mat, root, front):
     steering = control(suffix + " | steer Z", parent=suspension) if front else suspension
     rotate = control(suffix + " | wheel roll X", parent=steering)
     x, y, z = position
-    ring = ((-.50, .62), (-.53, .72), (-.49, .89), (-.42, .971), (-.32, 1),
-            (.32, 1), (.42, .971), (.49, .89), (.53, .72), (.50, .62))
-    segments = 96
-    vertices = [(x + a * width, y + radius * r * math.cos(k * math.tau / segments),
-                 z + radius * r * math.sin(k * math.tau / segments))
-                for a, r in ring for k in range(segments)]
-    faces = [(i * segments + k, ((i + 1) % len(ring)) * segments + k,
-              ((i + 1) % len(ring)) * segments + (k + 1) % segments,
-              i * segments + (k + 1) % segments)
-             for i in range(len(ring)) for k in range(segments)]
-    tyre = mesh(suffix + " | moulded radial tyre", vertices, faces, mat["rubber"])
-    for face in tyre.data.polygons:
-        face.use_smooth = True
-    bpy.context.view_layer.update()
-    keep_transform(tyre, rotate)
-    outer = x + sign * width * .49
-    rim_radius = radius * (.70 if silver else .62)
-    pieces = [
-        pipe("Rim inner barrel", (x - sign * .07, y, z), (outer - sign * .020, y, z), rim_radius, mat["trim"], vertices=64),
-        pipe("Machined lip", (outer - sign * .030, y, z), (outer, y, z), rim_radius, mat["alloy"], vertices=64),
-        pipe("Recessed inner face", (outer, y, z), (outer + sign * .001, y, z), rim_radius * .923,
-             mat["dark"], vertices=64),
-        pipe("Cast centre hub", (outer, y, z), (outer + sign * .026, y, z), rim_radius * .37,
-             mat["alloy"], vertices=40),
-    ]
-    for k in range(5 if silver else 8):
-        a = math.tau * k / (5 if silver else 8) + .30
-        c, s = math.cos(a), math.sin(a)
-        loc = (outer + sign * .007, y + rim_radius * .62 * c, z + rim_radius * .62 * s)
-        pieces.append(box("Cast alloy spoke", loc, (.046, rim_radius * .67, .055 if silver else .032),
-                          mat["alloy"], .012, (a, 0, 0)))
+    ring = ((-.50, .62), (-.532, .72), (-.513, .87), (-.450, .954), (-.339, .990), (-.245, 1),
+            (.245, 1), (.339, .990), (.450, .954), (.513, .87), (.532, .72), (.50, .62))
+    tyre = revolved(suffix + " | moulded radial tyre", position, sign,
+                    [(a * width, r * radius) for a, r in ring], mat["rubber"])
+    outer = x + sign * width * .489
+    rim = radius * (.687 if silver else .625)
+    barrel = revolved("Cast outer barrel and machined bead", (outer, y, z), sign,
+                      ((-.078, rim * .85), (-.012, rim * .88), (-.007, rim * .945), (.005, rim * .966),
+                       (.008, rim * .991), (0, rim), (-.026, rim * .998), (-.078, rim * .969)), mat["alloy"])
+    rim_insert = revolved("Bright lip", (outer, y, z), sign,
+                          ((.005, rim * .951), (.010, rim * .961), (.009, rim * .979),
+                           (.004, rim * .989), (0., rim * .975)), mat["chrome"])
+    disc_x = outer - sign * .044
+    disc = pipe("Machined ventilated brake disc", (disc_x - sign * .018, y, z), (disc_x, y, z),
+                rim * .871, mat["alloy"], vertices=72)
+    brake_bolt = radial_detail("Vent and drill lines in brake disc", disc_x + sign * .001, y, z,
+                               ((rim * .71, .0), (rim * .78, .035), (rim * .83, .062)), 24, .002, mat["dark"])
+    hub_width = rim * (.36 if silver else .55)
+    hub = pipe("Raised machined centre", (outer - sign * .047, y, z), (outer + sign * .006, y, z),
+               hub_width, mat["alloy"], vertices=52)
+    cap = pipe("Machined centre cap", (outer + sign * .005, y, z), (outer + sign * .013, y, z),
+               rim * .236, mat["chrome"], vertices=52)
+    pieces = [tyre, barrel, rim_insert, disc, brake_bolt, hub, cap]
+    spoke_count = 5 if silver else 12
+    for k in range(spoke_count):
+        a = math.tau * k / spoke_count + .29
+        silhouette = ((.30, -.107), (.475, -.070), (.863, -.085), (.96, -.049),
+                      (.967, .060), (.781, .154), (.48, .122)) if silver else (
+                         (.485, -.059), (.655, -.045), (.94, -.04), (.96, .018), (.702, .104), (.489, .066))
+        points = [(outer - sign * (.010 + .015 * (radial - .4) ** 2),
+                   y + rim * (radial * math.cos(a) - tangential * math.sin(a)),
+                   z + rim * (radial * math.sin(a) + tangential * math.cos(a)))
+                  for radial, tangential in silhouette]
+        pieces.append(panel("Tapered cast spoke", points, mat["alloy"], .028, .012 if silver else .005))
     for k in range(5):
-        a = math.tau * k / 5
-        p = (outer + sign * .026, y + .045 * math.cos(a), z + .045 * math.sin(a))
-        pieces.append(pipe("Recessed steel lug", p, (p[0] + sign * .008, *p[1:]), .008,
-                           mat["chrome"], vertices=8))
-    for groove in (-.24, 0, .24):
+        a = math.tau * k / 5 + .38
+        p = (outer + sign * .009, y + rim * .289 * math.cos(a), z + rim * .289 * math.sin(a))
+        pieces.append(pipe("Recessed lug seat", p, (p[0] + sign * .004, *p[1:]), .013, mat["dark"], vertices=20))
+        pieces.append(pipe("Steel lug nut", p, (p[0] + sign * .009, *p[1:]), .0075, mat["chrome"], vertices=6))
+    for groove in (-.23, 0, .23):
         xx = x + width * groove
-        pieces.append(line("Tyre circumferential channel",
-                           [(xx, y + radius * math.cos(k * math.tau / segments),
-                             z + radius * math.sin(k * math.tau / segments)) for k in range(segments + 1)],
-                           .0023, mat["dark"]))
+        pieces.append(line("Circumferential tread channel",
+                           [(xx, y + radius * .999 * math.cos(k * math.tau / 96),
+                             z + radius * .999 * math.sin(k * math.tau / 96)) for k in range(97)],
+                           .0026, mat["dark"]))
+    for ratio in (.784, .907):
+        pieces.append(line("Embossed tyre sidewall ring",
+                           [(outer + sign * .001, y + radius * ratio * math.cos(k * math.tau / 96),
+                             z + radius * ratio * math.sin(k * math.tau / 96)) for k in range(97)],
+                           .0016, mat["rubber"]))
+    caliper = box("Fixed brake caliper", (disc_x - sign * .019, y + .101, z + .074), (.058, .079, .122),
+                  mat["trim"], .018, (.73, 0, 0))
     bpy.context.view_layer.update()
     for piece in pieces:
         keep_transform(piece, rotate)
+    keep_transform(caliper, steering)
     return suspension, steering, rotate
-
-
-def cabin(canopy, silver, mat, body):
-    # y, half width, height. These are perimeter lines, from screen base to rear glass base.
-    front, leading, trailing, rear = canopy
-    def glass_row(station, curve=.014):
-        y, w, z = station
-        return [(w * f, y + curve * abs(f) ** 2, z - (.055 if silver else .025) * abs(f) ** 2)
-                for f in (-1, -.75, -.5, -.25, 0, .25, .5, .75, 1)]
-
-    loft("Laminated panoramic windscreen", [glass_row(front), glass_row(leading, .052 if silver else .004)], mat["glass"], silver)
-    roof_front = glass_row(leading, .052 if silver else .004)
-    roof_rear = glass_row(trailing, .033 if silver else .004)
-    roof_middle = [tuple(Vector(a).lerp(Vector(b), .5) + Vector((.025 * a[0], 0, .015)))
-                   for a, b in zip(roof_front, roof_rear)]
-    loft("Body-colour roof", [roof_front, roof_middle, roof_rear], mat["paint"], silver)
-    loft("Rear screen", [glass_row(trailing, .033 if silver else .004), glass_row(rear, -.008)], mat["glass"], silver)
-    for title, first, second in (("Windscreen gasket", front, leading), ("Rear glass gasket", trailing, rear)):
-        a = glass_row(first, (.033 if silver else .004) if first == trailing else .014)
-        b = glass_row(second, -.008 if second == rear else (.052 if silver else .004))
-        line(title, a + list(reversed(b)) + [a[0]], .014, mat["trim"])
-    if silver:
-        box("Roof induction scoop", (0, trailing[0] - .12, trailing[2] + .014), (.28, .35, .055), mat["paint"], .025)
-        box("Roof scoop intake", (0, trailing[0] - .298, trailing[2] + .019), (.22, .018, .022), mat["dark"], .006)
-    else:
-        box("Periscopio roof channel", (0, trailing[0] - .20, trailing[2] + .002), (.108, .39, .018), mat["trim"], .008)
-
-    doors = []
-    for side in (-1, 1):
-        def point(y, width, z):
-            return (width * side, y, z)
-        corners = [point(front[0] + .018, front[1] - .014, front[2] - .012),
-                   point(leading[0] + (.063 if silver else .044), leading[1] - .012, leading[2] - (.053 if silver else .028)),
-                   point(trailing[0] - .036, trailing[1] - .016, trailing[2] - (.052 if silver else .027)),
-                   point(rear[0] - .14, rear[1] - .030, rear[2] - .025)]
-        lower = [point(corners[0][1] + .028, .826, .49),
-                 point(corners[3][1] - .065, .872 if silver else .855, .58)]
-        pivot = control(("Left" if side > 0 else "Right") + " | door hinge", corners[0], body)
-        bpy.context.view_layer.update()
-        skin = loft("Door skin", [[corners[0], corners[3]], [lower[0], lower[1]]], mat["paint"], silver)
-        glass = panel("Door glass", corners, mat["glass"], .009, .002)
-        belt = line("Framed door glazing", corners + corners[:1], .018, mat["trim"])
-        divider_points = [tuple(Vector(corners[0]).lerp(Vector(corners[3]), t)) for t in (0, 1)]
-        divider_points = [(x + side * .004, y, z + .055) for x, y, z in divider_points]
-        divider = line("Sliding window division", divider_points, .007, mat["trim"])
-        handle = box("Flush release", (corners[3][0] + side * .013, corners[3][1] - .13, corners[3][2] - .050),
-                     (.022, .103, .028), mat["trim"], .009)
-        mirror_mid = (side * .945, front[0] + .29, front[2] + .075)
-        mirror = ellipsoid("Aerodynamic mirror housing", mirror_mid, (.126, .079, .052), mat["paint"])
-        mirror_glass = ellipsoid("Mirror glass", (mirror_mid[0], mirror_mid[1] + .057, mirror_mid[2]),
-                                 (.093, .021, .036), mat["chrome"])
-        support = pipe("Mirror stalk", (side * .71, mirror_mid[1], front[2]), mirror_mid, .018, mat["trim"])
-        interior = loft("Leather door card", [[(x - side * .026, y, z - .046) for x, y, z in (corners[0], corners[3])],
-                                             [(x - side * .027, y, z + .015) for x, y, z in lower]], mat["leather"])
-        for obj in (skin, glass, belt, divider, handle, mirror, mirror_glass, support, interior):
-            keep_transform(obj, pivot)
-        doors.append(pivot)
-    return doors
 
 
 def seat(x, y, width, mat, driver):
     name = "Driver seat" if driver else "Passenger seat"
-    box(name + " cushion", (x, y - .11, .342), (width, .43, .128), mat["leather"], .057)
-    box(name + " tilt back", (x, y + .115, .554), (width, .145, .49), mat["leather"], .064, (-.24, 0, 0))
-    box(name + " head restraint", (x, y + .18, .802), (width * .61, .12, .152), mat["leather"], .052)
+    # Shapes follow the bucket's cross-section and lean.
+    def point(u, dy, z):
+        return x + width * u, y + dy, z
+
+    cushion = loft(name + " cushion", [
+        [point(u, dy + .033 * abs(u) ** 3, z + lift * abs(u * 2) ** 3)
+         for u in (-.50, -.47, -.39, -.28, -.12, 0, .12, .28, .39, .47, .50)]
+        for dy, z, lift in ((-.335, .350, .022), (-.313, .389, .032), (-.260, .405, .042),
+                            (-.184, .407, .053), (-.093, .393, .056), (.040, .375, .047),
+                            (.107, .362, .035))
+    ], mat["leather"], True)
+    cushion.modifiers["Skin thickness"].thickness = .030
+    splines = ((.388, .036, .88, .069), (.435, .047, .98, .052), (.506, .068, 1, .048),
+               (.623, .096, .94, .042), (.708, .117, .90, .050), (.774, .134, .71, .030),
+               (.814, .151, .61, .022), (.849, .165, .47, .016), (.864, .173, .24, .011))
+    back = loft(name + " sculpted backrest", [
+        [point(u * spread, dy - scoop * abs(u * 2) ** 2, z) for u in (-.5,-.43,-.32,-.16,0,.16,.32,.43,.5)]
+        for z, dy, spread, scoop in splines
+    ], mat["leather"], True)
+    back.modifiers["Skin thickness"].thickness = .047
     for side in (-1, 1):
-        xx = x + side * width * .405
-        box(name + " side bolster", (xx, y - .13, .407), (.073, .38, .092), mat["leather"], .036)
-        line("Seat topstitch", [(xx, y + offset, .428) for offset in (-.29, -.24, -.13, 0, .04)],
-             .0022, mat["insert"])
-    for i in range(5):
-        box(name + " upholstery rib", (x, y + .025 + i * .012, .47 + i * .051),
-            (width * .69, .065, .051), mat["insert"], .020, (-.24, 0, 0))
+        seam = [point(side * .371 * spread, dy - scoop * .50 - .003, z)
+                for z, dy, spread, scoop in splines]
+        line("Seat piping", seam, .0027, mat["insert"])
+        line("Cushion topstitch", [point(side * .377, dy, z) for dy, z in
+                                 ((-.295, .408), (-.246, .429), (-.132, .434), (-.013, .416), (.09, .392))],
+             .0017, mat["insert"])
+    for i, (z, dy, spread, _) in enumerate(splines[1:6]):
+        box(name + " padded insert rib", (x, y + dy - .019, z), (width * spread * .57, .036, .044),
+            mat["insert"], .016, (-.213, 0, 0))
+    catch = box("Seat-belt catch", (x - width * .56, y + .07, .407), (.033, .048, .074),
+                mat["trim"], .010, (.11, 0, .12))
+    box("Buckle release button", (catch.location.x, catch.location.y, .443), (.026, .033, .011),
+        mat["red"], .003)
 
 
 def interior(silver, mat):
@@ -313,7 +261,17 @@ def interior(silver, mat):
         seat(.37, .055, .43, mat, True)
         seat(-.37, .055, .43, mat, False)
     box("Moulded dashboard", (0, -.64, .601), (1.40, .31, .16), mat["trim"], .070)
-    box("Instrument binnacle", (driver, -.57, .703), (.36, .21, .15), mat["leather"], .048)
+    box("Instrument binnacle", (driver, -.57, .703), (.40, .21, .15), mat["leather"], .048)
+    box("Instrument fascia insert", (driver, -.461, .698), (.345, .025, .098), mat["dark"], .018)
+    line("Dashboard stitched seam", [(-.665, -.463, .650), (-.48, -.458, .656), (-.32, -.452, .660),
+                                    (.33, -.452, .660), (.48, -.458, .656), (.665, -.463, .650)],
+         .0018, mat["insert"])
+    for side in (-1, 1):
+        vent_x = side * .556
+        box("Recessed air outlet", (vent_x, -.461, .615), (.189, .025, .074), mat["dark"], .015)
+        for louver in range(5):
+            box("Dashboard outlet louvers", (vent_x, -.443, .588 + louver * .013), (.159, .011, .003),
+                mat["alloy"], .0014)
     for i, diameter in enumerate((.067, .084, .084, .061)):
         gx = driver + (i - 1.5) * .079
         gz = .699 + (.017 if i in (1, 2) else 0)
@@ -343,7 +301,7 @@ def interior(silver, mat):
     for i in range(3):
         box("Pedal", (driver + (i - 1) * .081, -.68, .372), (.053, .033, .074), mat["alloy"], .006, (.29, 0, 0))
     for i in range(6):
-        box("Vent slat", (.39 - .013 * i, -.473, .606), (.005, .014, .055), mat["dark"], .002)
+        box("Console switch", (tunnel_x - .055 + .022 * i, -.406, .435), (.014, .025, .012), mat["alloy"], .004)
 
 
 def powertrain(silver, mat):
@@ -375,6 +333,18 @@ def powertrain(silver, mat):
                             (side * .45, 1.38, .55), (side * .36, 1.55, .46)], .023, mat["rubber"])
     name = "B M W   M   P O W E R" if silver else "L A M B O R G H I N I"
     label("Engine identification", name, (0, 1.088, .681), (0, 0, 0), .026, mat["chrome"])
+    for side in (-1, 1):
+        for index in range(3):
+            yy = .865 + index * .198
+            if not silver:
+                box("Separate Weber carburettor", (side * .224, yy, .624), (.105, .108, .085), mat["alloy"], .012)
+                for throat in (-.023, .023):
+                    pipe("Carburettor air horn", (side * .257, yy + throat, .660),
+                         (side * .296, yy + throat, .685), .026, mat["chrome"], .022, vertices=32)
+            box("Accessory rib", (side * .191, yy, .471), (.23, .023, .074), mat["alloy"], .005)
+        line("Chassis coolant return", [(side * .443, .72, .469), (side * .498, .82, .482),
+                                        (side * .505, 1.10, .496), (side * .472, 1.54, .446)],
+             .018, mat["alloy"])
     box("Transaxle casing", (0, 1.56, .37), (.37, .31, .20), mat["alloy"], .047)
 
 

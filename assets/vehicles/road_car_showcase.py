@@ -18,8 +18,8 @@ CARS = {
     "lamborghini-countach": "Lamborghini Countach LP400",
 }
 SHOTS = {
-    "Front": ((3.70, -5.15, 1.81), (0, -.22, .53), (.51, -1.15, .54), 52),
-    "Rear": ((-3.42, 5.43, 1.74), (0, .23, .54), (-.45, 1.19, .62), 52),
+    "Front": ((3.54, -5.50, 1.43), (0, -.21, .50), (.52, -1.09, .52), 48),
+    "Rear": ((-3.67, 5.50, 1.46), (0, .20, .54), (-.44, 1.18, .59), 48),
     "Interior": ((-1.39, .69, 1.02), (.23, -.22, .61), (0, -.32, .67), 30),
 }
 
@@ -56,14 +56,17 @@ def setup(args):
     scene.render.image_settings.color_mode = "RGB"
     scene.render.image_settings.compression = 12
     colour_grade(scene)
-    scene.view_settings.exposure = -.76
+    scene.view_settings.exposure = -1.05
     warehouse(args.cache, {"bold": bpy.data.fonts.load(str(args.font))})
     for obj in scene.objects:
         if obj.name.startswith(("Pallet", "Freight crate", "Impact bollard", "Bollard cap", "Bollard base")):
             obj.hide_render = True
-    area("Neutral automotive softbox", (0, -.4, 3.85), (0, -.25, .5), 250, (1, .96, .90), 5.3, 1.4)
-    area("Overhead rim strip", (-3.1, 2.7, 2.45), (0, .6, .52), 185, (.85, .91, 1), 4.1, .91)
-    area("Front fill strip", (2.8, -3.6, 2.3), (0, -.5, .65), 165, (1, .95, .9), 3.5, 1.35)
+    for name, factor in (("Key strip softbox", .61), ("Front white card", .50),
+                         ("Left warm edge", .64), ("Rear blue veil", .76), ("Cabin bounce", .60)):
+        scene.objects[name].data.energy *= factor
+    area("Neutral automotive softbox", (0, -.4, 3.85), (0, -.25, .5), 155, (1, .96, .90), 5.1, .77)
+    area("Overhead rim strip", (-3.1, 2.7, 2.45), (0, .6, .52), 147, (.85, .91, 1), 4.1, .65)
+    area("Front fill strip", (2.8, -3.6, 2.3), (0, -.5, .65), 122, (1, .95, .9), 3.5, 1.35)
     return scene
 
 
@@ -105,7 +108,7 @@ def motion(args, scene):
     mclaren.rotation_euler.z = -.13
     countach.location = (-1.32, .13, 0)
     countach.rotation_euler.z = -.10
-    view = camera("Low dolly past paired supercars", 41, 8)
+    view = camera("Low dolly past paired supercars", 39, 8)
     scene.camera = view
     scene.frame_end = args.fps * 5
     for frame in range(args.start, (args.end or scene.frame_end) + 1):
