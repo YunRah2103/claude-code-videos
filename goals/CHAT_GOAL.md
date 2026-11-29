@@ -31,24 +31,73 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
 ```json
 {
   "version": 1,
-  "status": "idle",
-  "goal_id": null,
-  "objective": null,
+  "status": "active",
+  "goal_id": "yub-intelligence-001",
+  "objective": "Build a genuinely useful zero-additional-cost TikTok-first vidIQ alternative for Yub Cars.",
   "scope": {
     "repository": "YunRah2103/claude-code-videos",
-    "branch": "ccr-e1faef6c-0xpkp7"
+    "branch": "ccr-e1faef6c-0xpkp7",
+    "allowed_paths": [
+      "tools/yub-intelligence/",
+      "goals/CHAT_GOAL.md"
+    ]
   },
-  "acceptance_criteria": [],
-  "iteration_count": 0,
+  "acceptance_criteria": [
+    {
+      "id": "A1",
+      "test": "Working local-first mobile/desktop dashboard accepts and exports real snapshots without paid API or leaking private analytics.",
+      "status": "partial",
+      "evidence": "Dashboard committed; core logic tested, browser UI not yet tested."
+    },
+    {
+      "id": "A2",
+      "test": "Detect competitor outliers with age-matched baseline and measured velocity, distinguish missing metrics from zero; automated tests cover edge cases.",
+      "status": "partial",
+      "evidence": "Four core assertions passed; expand test suite."
+    },
+    {
+      "id": "A3",
+      "test": "Document and verify free permitted public trend discovery and competitor collection workflow, including actual source-backed automotive examples if accessible; no restricted scraping.",
+      "status": "pending"
+    },
+    {
+      "id": "A4",
+      "test": "Rank original automotive video opportunities from evidence with transparent scoring, hooks and production briefs; handle missing data honestly.",
+      "status": "pending"
+    },
+    {
+      "id": "A5",
+      "test": "Support own-account performance import (Metricool or TikTok Studio export if available), analytics kept private, recommendations based on retention and engagement.",
+      "status": "pending"
+    },
+    {
+      "id": "A6",
+      "test": "Deliver usable instructions and end-to-end test evidence, with no extra paid service, no changes to main, no publishing.",
+      "status": "pending"
+    }
+  ],
+  "iteration_count": 1,
   "max_scheduled_iterations": 8,
   "scheduled_iterations_used": 0,
   "automation_id": null,
-  "completed": [],
-  "evidence": [],
+  "completed": [
+    "Added tools/yub-intelligence/index.html with local storage, snapshot entry, import/export, competitor/own filters, age-matched breakout ratios, snapshot velocity and engagement metrics.",
+    "Core JavaScript assertions passed for outlier ratio, velocity, deduplication and sparse sample handling; fetched committed file to verify."
+  ],
+  "evidence": [
+    "Commit 958a812166785c9e1283bcffb5ab49a759b568e8",
+    "https://github.com/YunRah2103/claude-code-videos/blob/ccr-e1faef6c-0xpkp7/tools/yub-intelligence/index.html",
+    "https://ads.tiktok.com/creative/creativeCenter/trends?region=GB",
+    "https://developers.tiktok.com/products/research-api/"
+  ],
   "pending_jobs": [],
-  "blockers": [],
-  "next_step": null,
-  "last_updated_utc": null
+  "blockers": [
+    "TikTok Research API restricted to qualifying researchers; no unrestricted free competitor API verified. Manual/public permitted imports are required unless a free authorized source is verified.",
+    "Repository is public: keep private account data, credentials and nonpublic metrics out of all commits and checkpoints.",
+    "Browser UI not tested yet; do not label full dashboard verified."
+  ],
+  "next_step": "Add evidence-based trend/idea ranking and research workflow. Verify free data access through official sources; add reproducible tests and documentation. Then improve own analytics import and test UI. Do not spend vidIQ/TinyFish credits or use paid tools; no scraping bypass. Keep changes within scoped paths. Check whether existing free Metricool access supports authorized analytics; never commit actual private values.",
+  "last_updated_utc": "2026-11-29"
 }
 ```
 
