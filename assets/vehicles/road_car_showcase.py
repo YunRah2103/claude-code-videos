@@ -75,20 +75,22 @@ def pose(view, eye, target, focus):
 
 def stills(args, scene):
     collection, _ = load(args.mode)
-    door = collection.objects["Right | door hinge"]
+    countach = args.mode == "lamborghini-countach"
+    door = collection.objects["Left | door hinge" if countach else "Right | door hinge"]
+    cabin_fill = None
     for name in args.shot or SHOTS:
         eye, target, focus, lens = SHOTS[name]
-        if name == "Interior" and args.mode == "lamborghini-countach":
-            eye, target, focus = (1.33, .62, 1.03), (-.11, -.27, .596), (.35, -.29, .65)
-        door.rotation_euler = (math.radians(74 if args.mode == "mclaren-f1" else 67), 0, -.15) if name == "Interior" else (0, 0, 0)
-        if args.mode == "lamborghini-countach":
-            door = collection.objects["Left | door hinge"]
-            door.rotation_euler = (math.radians(73), 0, .10) if name == "Interior" else (0, 0, 0)
-            collection.objects["Right | door hinge"].rotation_euler = (0, 0, 0)
-        else:
-            door.rotation_euler.y = -.29 if name == "Interior" else 0
         if name == "Interior":
-            area("Cabin bounced light", eye, target, 19, (1, .91, .82), .82, .54)
+            if countach:
+                eye, target, focus = (1.33, .62, 1.03), (-.11, -.27, .596), (.35, -.29, .65)
+                door.rotation_euler = (math.radians(73), 0, .10)
+            else:
+                door.rotation_euler = (math.radians(74), -.29, -.15)
+            cabin_fill = area("Cabin bounced light", eye, target, 19, (1, .91, .82), .82, .54)
+        else:
+            door.rotation_euler = (0, 0, 0)
+            if cabin_fill is not None:
+                cabin_fill.hide_render = True
         view = camera(name, lens, 9 if name == "Interior" else 7.1)
         pose(view, eye, target, focus)
         scene.camera = view
@@ -103,7 +105,7 @@ def motion(args, scene):
     mclaren.rotation_euler.z = -.13
     countach.location = (-1.32, .13, 0)
     countach.rotation_euler.z = -.10
-    view = camera("Low dolly past paired supercars", 44, 8)
+    view = camera("Low dolly past paired supercars", 41, 8)
     scene.camera = view
     scene.frame_end = args.fps * 5
     for frame in range(args.start, (args.end or scene.frame_end) + 1):
@@ -114,7 +116,7 @@ def motion(args, scene):
         for side in ("Left", "Right"):
             countach_set.objects[side + " | headlamp X"].rotation_euler.x = math.radians(-41 * lamp)
         pose(view, (-2.42 + 4.14 * ease, -7.85 + .30 * ease, 1.39 - .25 * ease),
-             (.02, -.16, .53), (0, -.66, .57))
+             (-.17, -.15, .53), (-.14, -.66, .57))
         scene.render.filepath = str(args.output / f"{frame:04}.png")
         bpy.ops.render.render(write_still=True)
 
