@@ -1,0 +1,98 @@
+name: YUB Gemini narration
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: [.github/workflows/yub-gemini-tts.yml, videos/jaguar-xj220/narration.json]
+  workflow_call:
+    inputs:
+      episode:
+        type: string
+        required: true
+      model:
+        type: string
+        default: gemini-3.8-flash-tts
+      voice:
+        type: string
+        default: Fenrir
+      picture_artifact:
+        description: Artifact containing picture.mp4 and music.wav from the calling run
+        required: false
+        type: string
+    secrets:
+      GEMINI_API_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yub-tts-${{ github.ref }}-${{ inputs.episode || 'jaguar-xj220' }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      EPISODE: ${{ inputs.episode || 'jaguar-xj220' }}
+      GEMINI_TTS_MODEL: ${{ inputs.model || 'gemini-3.8-flash-tts' }}
+      GEMINI_TTS_VOICE: ${{ inputs.voice || 'Fenrir' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run offline contract tests
+        run: python3 -X dev -W error::ResourceWarning -m unittest discover -s tests -p test_gemini_tts.py
+      - name: Resolve recording cache key
+        id: narration
+        shell: bash
+        run: |
+          [[ "$EPISODE" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          key="$(python3 -m tools.yub_narration key "videos/$EPISODE/narration.json")"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: cache
+        with:
+          path: out/.gemini-tts/${{ steps.narration.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.narration.outputs.key }}
+      - name: Generate complete recording
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: bash
+        run: |
+          python3 -m tools.yub_narration generate "videos/$EPISODE/narration.json" --output out/narration.wav
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: out/.gemini-tts/${{ steps.narration.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.narration.outputs.key }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: yub-narration-${{ env.EPISODE }}
+          path: out/narration.wav
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: inputs.picture_artifact
+        with:
+          name: ${{ inputs.picture_artifact }}
+          path: out/picture-assets
+      - name: Align and mix to rendered picture
+        if: inputs.picture_artifact
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install -r requirements.txt scipy
+          python3 -m tools.yub_narration finish "videos/$EPISODE/narration.json" \
+            --recording out/narration.wav --picture out/picture-assets/picture.mp4 \
+            --music out/picture-assets/music.wav --mixer "videos/$EPISODE/src/mix.py" \
+            --output "out/$EPISODE.mp4"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.picture_artifact
+        with:
+          name: yub-master-${{ env.EPISODE }}
+          path: out/${{ env.EPISODE }}.mp4
+          if-no-files-found: error
+          retention-days: 7

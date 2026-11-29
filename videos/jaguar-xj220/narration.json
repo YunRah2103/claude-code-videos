@@ -1,0 +1,14 @@
+{
+  "style": "Energetic British automotive short, conversational and clear with dry humour. Speak at a brisk but natural pace with a brief breath between paragraphs. Pronounce V12 and V6 as V twelve and V six, 1988 as nineteen eighty-eight, and XJ220 as X J two twenty. Start immediately, make the speed reveal exciting and deliver the final joke with disbelief. Voice only.",
+  "lines": [
+    {"start": 0.19, "end": 4.42, "text": "Imagine falling in love with a Jaguar supercar because it has a massive V12.", "alignment": "Imagine falling in love with a Jaguar super car because it has a massive V twelve."},
+    {"start": 4.48, "end": 6.68, "text": "Then Jaguar changes it to a V6.", "alignment": "Then Jaguar changes it to a V six."},
+    {"start": 6.72, "end": 11.98, "text": "In 1988, Jaguar revealed the XJ220 concept with twelve cylinders and four-wheel drive.", "alignment": "In nineteen eighty eight, Jaguar revealed the X J two twenty concept with twelve cylinders and four wheel drive."},
+    {"start": 12.03, "end": 15.96, "text": "But the production car arrived with six cylinders and rear-wheel drive."},
+    {"start": 16.07, "end": 20.42, "text": "Customers had put down deposits of fifty thousand pounds, and some wanted out."},
+    {"start": 20.52, "end": 23.41, "text": "A legal battle followed, and Jaguar won."},
+    {"start": 23.68, "end": 25.72, "text": "But here's the ridiculous part."},
+    {"start": 25.98, "end": 31.70, "text": "The V6 Jaguar became the fastest production car in the world.", "alignment": "The V six Jaguar became the fastest production car in the world."},
+    {"start": 32.12, "end": 35.75, "text": "Half the cylinders. Somehow, still the fastest."}
+  ]
+}

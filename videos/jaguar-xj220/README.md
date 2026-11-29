@@ -1,6 +1,6 @@
 # YUB 003 · Jaguar XJ220
 
-A 36-second vertical animated short. The picture cut has music and effects. Add the supplied voiceover once it is available.
+A 36-second vertical animated short. Finish the picture cut using the shared Gemini narration and mixing workflow below.
 
 ## Narration
 
@@ -47,8 +47,9 @@ python videos/jaguar-xj220/src/render.py video out/jaguar-xj220/picture.mp4
 The score is the original YUB Ford GT jazz-rock instrumental rendered with the TimGM6mb soundfont by Tim Brechbill. To regenerate it, copy `videos/ford-gt/src/score.py` to the output directory and run the copy. It writes `score.wav` beside the script and uses FluidSynth and the TimGM6mb General MIDI soundfont. Alternatively, give the mixer a supplied music file that covers 36 seconds.
 
 ```sh
-python videos/jaguar-xj220/src/mix.py out/jaguar-xj220/picture.mp4 \
-  out/jaguar-xj220/score.wav out/jaguar-xj220/Yub-003-Jaguar-XJ220.mp4
+python -m tools.yub_narration finish videos/jaguar-xj220/narration.json \
+  --picture out/jaguar-xj220/picture.mp4 --music out/jaguar-xj220/score.wav \
+  --mixer videos/jaguar-xj220/src/mix.py --output out/jaguar-xj220/Yub-003-Jaguar-XJ220.mp4
 ```
 
-Add `--voice /path/to/aligned-voiceover.wav` to mix the recording. The mixer applies music ducking and preserves the rendered video stream. Keep all recordings, preview frames, and renders in the output directory.
+The finishing command generates or reuses the full Gemini recording, aligns its lines to the animation, and calls the mixer. With a Gemini recording from Actions, pass `--recording /path/to/narration.wav`. The mixer ducks the music under the narration and copies the picture stream. Keep all recordings, preview frames, and renders in the output directory.

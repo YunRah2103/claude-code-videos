@@ -24,3 +24,7 @@ python -m unittest discover -s tests -q
 Full workflow: [docs/PIXEL_WORKFLOW.md](docs/PIXEL_WORKFLOW.md).
 Logs and new renders stay in ignored `out/`. Existing character and example assets
 are reused; no extra MCP servers or overlapping always-on plugins are installed.
+
+## YUB narration
+
+New productions use the [shared Gemini narration workflow](docs/YUB_NARRATION.md) to generate, align and mix narration against their rendered picture.

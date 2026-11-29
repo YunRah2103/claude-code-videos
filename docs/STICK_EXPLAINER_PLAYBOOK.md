@@ -21,7 +21,7 @@ a wheel-to-rotor match cut, then a narrated disc-brake and ABS explanation with 
 | Car sprite, pixel font, icons | `videos/new-car-trap/src/pix.py` | `pix.car`, `pix.label`, `pix.FONT` (add missing glyphs as in `brake/render.py`), `pix.check/xmark` |
 | Sound effects, music | `new-car-trap/src/sfx.py`, `duel.music/clang/crackle/zap` | |
 | Presenter | `brake.host_layer(t, keys)` | plain stickman, white shirt, glasses, 6 px grid, two flat tones + rim |
-| TTS | `videos/brake-explainer/src/tts.py` | Gemini TTS, voice Fenrir, one clip per line |
+| TTS | `videos/brake-explainer/src/tts.py` | Gemini TTS, voice Fenrir, one recording split into line clips |
 | Word timings | `videos/brake-explainer/src/align.py` | PocketSphinx forced alignment → `words.json` |
 | PNG previews | `assets/stick-explainer/` (`python tools/export_stick_assets.py`) | backgrounds, car, pose sheets, FX palette |
 
@@ -34,7 +34,7 @@ the diagram functions and the road/scene props. The duel is imported by file pat
 python tools/video.py doctor                     # once; if pocketsphinx is missing: bash tools/setup.sh
 cd videos/<topic>/src
 # 1. write script.json: a list of short lines (one sentence or two), about 2.6 words/s
-python3 tts.py ../../../out/<topic>/vo           # Gemini Fenrir; free tier = 3 requests/min, script backs off
+python3 tts.py ../../../out/<topic>/vo           # Gemini Fenrir; one request for the whole script
 ../../../.venv/bin/python align.py ../../../out/<topic>/vo   # must print a word count for every line
 python render.py still ../../../out/<topic>/st 10 20 30 40   # inspect stills first
 python ../../../tools/video.py run --log ../../../out/<topic>/test.log -- python render.py video ../../../out/<topic>/test.mp4 END START
@@ -111,7 +111,7 @@ The full 66 s render takes about 3 minutes. Never commit MP4s, WAVs or frames (`
 - Done: `videos/stick-duel` (12.1 s duel) and `videos/brake-explainer` (66.1 s explainer). Both share the fight
   upgrades: swing smears, impact frames, camera punch, colour split, sparks, slam debris and wind-up aura.
 - Renders are not committed. Regenerate them with the commands in section 2. The voice clips live in
-  `out/brake/vo/`; if they are missing, rerun `tts.py` and `align.py` (Gemini free tier: 3 requests/min).
+  `out/brake/vo/`; if they are missing, rerun `tts.py` and `align.py`.
 - Open points: slam debris has not been checked at full size; the aura shows on every `windup`, so drop
   `'windup'` from `duel.aura` if it feels too frequent.
 - Next topic: copy `videos/brake-explainer/src/` to `videos/<topic>/src/`, rewrite `script.json`, replace the
