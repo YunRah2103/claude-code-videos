@@ -1,6 +1,6 @@
 # 1987 Ferrari F40
 
-`ferrari-f40.blend` is the YUB master. It contains the road-car body, detailed twin-turbo V8 and intercoolers, cockpit, Speedline wheels, brakes, opening rear clamshell and independently controlled pop-up headlamps. The Rosso Corsa lacquer, cast wheels and glass use the same material-building utilities as the Porsche 959. All vehicle textures are packed.
+`ferrari-f40.blend` is the YUB master. It contains the road-car body, detailed twin-turbo V8 and intercoolers, cockpit, Speedline wheels, brakes, opening rear clamshell and independently controlled pop-up headlamps. The Rosso Corsa lacquer, cast wheels, charcoal dashboard, red cloth seats and glass use the same material-building utilities as the Porsche 959. All vehicle textures are packed.
 
 ## Import and pose
 

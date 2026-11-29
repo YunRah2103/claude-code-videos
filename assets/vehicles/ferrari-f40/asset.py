@@ -64,9 +64,16 @@ def apply_materials(objects):
     trim = surface("F40 | Injection moulded cabin trim", (.014, .015, .017), .47)
     brushed = grain(surface("F40 | Speedline cast aluminium", (.51, .53, .55), .26, .84),
                     560, .07, .00011)
+    alcantara = grain(surface("F40 | Charcoal Alcantara dashboard", (.026, .024, .022), .82,
+                              **{"Sheen Weight": .13}), 310, .19, .00048,
+                      (.016, .015, .014), (.039, .036, .033))
+    seat_cloth = grain(surface("F40 | Red bucket-seat cloth", (.255, .018, .015), .77,
+                               **{"Sheen Weight": .16}), 270, .21, .00049,
+                       (.155, .008, .008), (.32, .029, .023))
     replacements = {
         "Body_Paint": paint, "Window_Glass": glass, "Headlight_Glass": lens,
         "Rubber": rubber, "Plastic_-_Matte_Black": trim, "material": brushed,
+        "Fabric_-_Grey": alcantara, "Fabric_-_Red": seat_cloth,
     }
     for obj in objects.values():
         for slot in obj.material_slots:
@@ -76,7 +83,6 @@ def apply_materials(objects):
     for name, roughness, metallic in (
         ("Tyre", .48, 0), ("Structure", .46, .30), ("Chrome", .16, .88),
         ("HeadLights", .24, .33), ("Tail_light", .19, .08), ("Rotor", .35, .78),
-        ("Fabric_-_Red", .77, 0),
     ):
         bsdf = bpy.data.materials[name].node_tree.nodes.get("Principled BSDF")
         bsdf.inputs["Roughness"].default_value = roughness
@@ -87,7 +93,7 @@ def apply_materials(objects):
     objects[266].material_slots[0].material = glass
     for number in (114, 118):
         objects[number].material_slots[0].material = lens
-    for name in ("Fabric_-_Grey", "Carpet", "Roof_Fabric", "Leather.001", "Belt"):
+    for name in ("Carpet", "Roof_Fabric", "Leather.001", "Belt"):
         bpy.data.materials[name].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0
 
 
