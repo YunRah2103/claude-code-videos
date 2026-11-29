@@ -1,70 +1,44 @@
-# Schedule a Yub video with Zernio
+# Publish a YUB short
 
-The Zernio workflows run from `ccr-e1faef6c-0xpkp7`. The authentication workflow uses the existing `ZERNIO_API_KEY` GitHub Actions secret and reports the connected TikTok and YouTube account counts. The video scheduling workflow uses the same key and the job's built-in GitHub token.
+The production branch is `ccr-e1faef6c-0xpkp7`. A finished short can go from Gemini narration and mixing to an approved TikTok and YouTube Shorts schedule without a manual upload, terminal command or approval tag.
 
-## 1. Prepare the request
+## Produce and preview
 
-Preview the finished MP4 and confirm the captions, destination accounts, disclosure settings and publication time. Compute the MP4 SHA-256 with `sha256sum finished.mp4` (Linux), `shasum -a 256 finished.mp4` (macOS), or `Get-FileHash finished.mp4 -Algorithm SHA256` (PowerShell; lowercase the value). Save the request as `publishing/zernio/request.json` on the working branch. Use the public handle, exact display name, or Zernio account ID for each destination. This repository is public, so its request JSON, committed assets, workflow logs and artifacts may be visible to others.
+1. Put `narration.json` and `publishing.json` in `videos/<episode>/`. Use the [Jaguar publishing brief](../../videos/jaguar-xj220/publishing.json) as an example. Give it a subject and a caption hook, plus the TikTok interaction and commercial disclosure choices and the YouTube audience and synthetic media flags. A YouTube title, longer description and extra hashtags are optional.
+2. Call the [shared narration workflow](../../docs/YUB_NARRATION.md#run-in-github-actions) with the picture and music artifact. After mixing, the workflow packages the final MP4 and its `production.json` in `yub-master-<episode>`. The calling workflow receives the artifact ID and SHA-256. Use these to preview and identify the master. A local master produced with `tools.yub_narration finish` gets a `<filename>.production.json` sidecar when a publishing brief is present. An existing master can be indexed without rendering or generating narration again with `python -m publishing.zernio.manifest videos/<episode>/publishing.json <finished-mp4> <manifest-output>`.
+3. Ask ChatGPT or Codex for the finalized preview and publication copy. Review the exact master, the public TikTok and YouTube Shorts destinations, the title, captions and disclosures. Give explicit approval for both platforms and a London date and time. For example, “I approve this finished Jaguar video and the captions for TikTok and YouTube Shorts. Schedule it for 18 December 2026 at 18:30 London time.” A review or request to generate a video does not authorize publication.
 
-```json
-{
-  "video": {"artifact_id": 123456789, "member": "Yub-video.mp4"},
-  "sha256": "<64 lowercase hex characters>",
-  "scheduled_for": "2027-05-15T18:00:00+01:00",
-  "accounts": {"tiktok": "yub_cars", "youtube": "Yub_cars"},
-  "captions": {
-    "tiktok": "TikTok caption and hashtags",
-    "youtube": "YouTube description and hashtags"
-  },
-  "tiktok": {
-    "allow_comment": true,
-    "allow_duet": false,
-    "allow_stitch": false,
-    "commercialContentType": "none"
-  },
-  "youtube": {
-    "title": "Shorts title",
-    "madeForKids": false,
-    "containsSyntheticMedia": false
-  }
-}
-```
+## Schedule from ChatGPT or Codex
 
-The artifact ID is the numeric ID of an existing GitHub Actions artifact from this repository. Use the exact path of the MP4 inside the ZIP. An MP4 already committed to the branch can instead use `"video": {"path": "path/to/finished.mp4"}`. The workflow checks its bytes against the hash either way. The Zernio upload supports one MP4 within 4 GB per request and attaches it to both platforms.
+After explicit approval, use the authenticated GitHub connector as `YunRah2103` to create a single commit on the production branch changing only `publishing/zernio/request.json`. Use the connector's create/update file capability with the current file SHA for updates, or its atomic Git data operations. Read the branch head before writing. The schedule workflow uses the push event so it can run on the production branch while keeping the default branch untouched. Protected write permissions and the owner-authenticated GitHub push are the credentials behind this mechanism. The workflow can verify GitHub's actor and sender, while the assistant is responsible for obtaining the owner's explicit approval in chat before writing the request. Do not store the owner's chat or a transcript in the repository.
 
-Use the London offset for the chosen date, `+00:00` during GMT or `+01:00` during BST. On the autumn clock-change day the offset identifies which occurrence of a repeated time you mean. Allow time for the workflow to download and upload the file. The workflow requires over two minutes to remain when it submits the schedule.
+A request has these top-level fields.
 
-## 2. Approve scheduling
+| Field | Value |
+| --- | --- |
+| `approval` | `publish-to-tiktok-and-youtube`, recorded after approval of the exact preview and copy |
+| `production` | The full generated manifest object, copied from the artifact or from the verified Drive master's sidecar |
+| `source` | `{"artifact_id": 123456789}` for the exact Actions artifact or `{"drive_file_id": "<Drive file ID>"}` for the exact Drive file |
+| `scheduled_for` | ISO 8601 London time with seconds and an offset, for example `2026-12-18T18:30:00+00:00` |
 
-Push the request commit to the working branch before approving it. Only the repository owner `YunRah2103` can trigger scheduling through this workflow. Creating and pushing the approval tag confirms that you previewed the exact approved MP4 and consent to public posting on both platforms at the requested time.
+Use `+00:00` in GMT or `+01:00` in BST. On the autumn clock-change day, specify the offset when the time occurs twice. The spring clock-change gap is rejected. Allow enough time for the runner and transfer. Scheduling stops if only two minutes remain before submission, since Zernio publishes immediately when it receives a past time. When a time expires before the request can be submitted, report the expiry and wait for a new approved time.
 
-```bash
-# Use the specific commit containing the request you reviewed.
-commit=<full-reviewed-commit-sha>
-git tag "zernio-approve/$commit" "$commit"
-git push origin "refs/tags/zernio-approve/$commit"
-```
+The authorization job accepts a one-parent, request-only commit pushed by the GitHub owner, with an independently green offline test job before it can schedule. Actions opens the artifact by numeric ID and checks its manifest against the approved one, then checks the exact case-sensitive MP4 member, byte count and SHA-256. Drive downloads by file ID and checks the bytes and hash against the approved manifest. The publisher resolves the connected `yub_cars` and `Yub_cars` accounts, verifies TikTok's current public-posting settings, and sends one approved video to Zernio for both platforms. The scheduling result reads the post back and verifies the platform states, account IDs and timestamp.
 
-The workflow checks the owner, the tag and its commit's ancestry before it can access the Zernio secret. The tag must be new. An ordinary working branch push runs offline tests. Zernio handles the actual publication from the approved schedule.
+### Use a private Google Drive master
 
-## 3. Check publication
+GitHub Actions artifacts work with the built-in job token and have an expiry. For Drive, a one-time configuration is required. Enable the Drive API for a Google Cloud project, create a service account, and store its key JSON as `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON` in repository Actions secrets. Give that service account Viewer access to the Drive folder used for finished masters. The runner requests a short-lived read-only OAuth token, so the MP4 can stay private. Give the assistant the finished Drive file or folder through its connected Drive and use the exact file ID when creating the approved request. Keep both the MP4 and its sidecar when retaining a master beyond the artifact's expiry. This integration uses the existing `ZERNIO_API_KEY` and creates no subscription or billing changes.
 
-The scheduling run reports the status on both platforms after submission. To check again after the scheduled time, create a new read-only status tag from a working-branch commit containing the workflow. Run the following in Bash or Git Bash.
+## Check publication
 
-```bash
-digest=<approved-mp4-sha256>
-git fetch origin ccr-e1faef6c-0xpkp7
-tag="zernio-status/$digest-$(date +%s)"
-git tag "$tag" FETCH_HEAD
-git push origin "refs/tags/$tag"
-```
+Open **Actions → Zernio video scheduling** for the request commit and report both platform states separately. A queued or processing state is an acknowledgement from Zernio. A platform is confirmed live once its state is `published`. YouTube can stage a private upload ahead of time and release it at the scheduled hour. TikTok may resolve its public link later.
 
-Open the run summary under **Actions → Zernio video scheduling**. Failed, cancelled or partial results fail the check and identify the affected platform. The Zernio dashboard has the full provider error. Scheduled and processing results mean another status check is needed later. Status checks are run on demand, so no default-branch cron or webhook service is required.
+To refresh after the publication time, ChatGPT or Codex writes a single owner-authenticated commit changing only `publishing/zernio/status.json`. Set `sha256` to the approved master hash and include a fresh `checked_at` ISO timestamp so repeat checks produce separate commits. The job is read-only and reports each platform's status and error category. Full provider error details are in the Zernio dashboard. For a later automatic update in a ChatGPT session with automations available, arrange a read-only check for the approved post after its scheduled time.
 
 ### Duplicate prevention and recovery
 
-Before uploading, the workflow checks Zernio for the MP4 hash and creates a durable Git tag named `zernio-reserved/<sha256>`. The tag creation is atomic, so concurrent runs cannot both upload the same MP4. It also sends the hash as the Zernio idempotency key and external ID. Keep reservation tags even after publishing.
+The approved SHA-256 is a Zernio external ID and idempotency key. Before the upload, an atomic GitHub reservation protects the same hash against concurrent runs and retries. The pipeline creates this internal reservation automatically. Keep it after publication. If a request fails after reservation, first perform a read-only status check and inspect the dashboard. Treat a timeout or missing response after submission as ambiguous. Resolve the original request before releasing a reservation. If one platform failed after the other published, use Zernio's retry for failed platforms on the original post when appropriate.
 
-If a run fails after reserving the MP4, use the read-only status check and inspect the Zernio dashboard. The reservation remains in place because GitHub may have lost the response after Zernio accepted an upload or scheduled a post. Resolve that attempt before intentionally releasing its reservation. Failed platform posts can be investigated and retried from the original post in Zernio when appropriate.
+The authentication workflow runs offline tests and makes read-only account requests with the configured repository secret. Local offline tests run with `python -m unittest discover -s publishing/zernio -v`.
 
-References are available in [Zernio's accounts API](https://docs.zernio.com/accounts/list-accounts), [media upload guide](https://docs.zernio.com/guides/media-uploads), [create post API](https://docs.zernio.com/posts/create-post), [post status API](https://docs.zernio.com/posts/list-posts), [TikTok posting guide](https://docs.zernio.com/platforms/tiktok/posts) and [YouTube posting guide](https://docs.zernio.com/platforms/youtube/posts).
+Official references for [GitHub push triggers](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push), [GitHub artifact downloads](https://docs.github.com/en/rest/actions/artifacts#download-an-artifact), [Drive downloads](https://developers.google.com/workspace/drive/api/guides/manage-downloads), [Zernio media uploads](https://docs.zernio.com/guides/media-uploads), [Zernio scheduling](https://docs.zernio.com/posts/create-post) and [publication status](https://docs.zernio.com/guides/post-lifecycle).

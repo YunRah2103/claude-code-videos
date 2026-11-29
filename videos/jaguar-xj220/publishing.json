@@ -1,0 +1,17 @@
+{
+  "subject": "Jaguar XJ220",
+  "hook": "Imagine putting down £50,000 for a V12 Jaguar and getting a V6.",
+  "youtube_title": "Why Jaguar XJ220 buyers took Jaguar to court",
+  "description": "The Jaguar XJ220 concept promised a V12 and four-wheel drive. The production car arrived with a V6 and rear-wheel drive, and some buyers wanted their deposits back. Animated dramatisation with AI narration.",
+  "hashtags": ["jaguar", "supercars"],
+  "tiktok": {
+    "allow_comment": false,
+    "allow_duet": false,
+    "allow_stitch": false,
+    "commercialContentType": "none"
+  },
+  "youtube": {
+    "madeForKids": false,
+    "containsSyntheticMedia": true
+  }
+}

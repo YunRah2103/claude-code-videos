@@ -186,6 +186,11 @@ def main():
             sys.executable, str(args.mixer), str(args.picture), str(args.music),
             str(args.output), "--voice", str(aligned),
         ], check=True)
+        publishing_brief = args.manifest.with_name("publishing.json")
+        if publishing_brief.is_file():
+            from publishing.zernio import manifest as production_manifest
+
+            production_manifest.write(publishing_brief, args.output, args.output.with_suffix(".production.json"))
     except (gemini_tts.TTSError, OSError, ValueError, KeyError, ImportError,
             subprocess.CalledProcessError) as error:
         raise SystemExit(str(error)) from None

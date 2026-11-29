@@ -5,61 +5,55 @@ on:
     paths:
       - .github/workflows/zernio-publish.yml
       - 'publishing/zernio/**'
-    tags:
-      - 'zernio-approve/*'
-      - 'zernio-status/*'
 
 permissions:
   contents: read
 
 jobs:
   offline-tests:
-    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s publishing/zernio -v
+      - run: python3 -X dev -W error::ResourceWarning -m unittest discover -s publishing/zernio -v
 
   authorize:
     if: >-
       github.repository == 'YunRah2103/claude-code-videos' &&
+      github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' &&
       github.actor == 'YunRah2103' && github.triggering_actor == 'YunRah2103' &&
-      github.event.created && !github.event.deleted && !github.event.forced &&
-      startsWith(github.ref, 'refs/tags/zernio-')
+      github.event.sender.id == 239020443 &&
+      !github.event.created && !github.event.deleted && !github.event.forced
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      command: ${{ steps.tag.outputs.command }}
-      commit: ${{ steps.tag.outputs.commit }}
-      digest: ${{ steps.tag.outputs.digest }}
+      command: ${{ steps.request.outputs.command }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ccr-e1faef6c-0xpkp7
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
-      - name: Verify the owner tag points to a working branch commit
-        id: tag
+      - name: Accept only an owner-authenticated request-only commit
+        id: request
+        env:
+          BEFORE: ${{ github.event.before }}
         shell: bash
         run: |
-          commit=$(git rev-parse --verify "${GITHUB_SHA}^{commit}")
-          git merge-base --is-ancestor "$commit" HEAD
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_REF" == "refs/tags/zernio-approve/$commit" ]]; then
-            echo "command=schedule" >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_REF" =~ ^refs/tags/zernio-status/([0-9a-f]{64})-[0-9]+$ ]]; then
-            echo "command=status" >> "$GITHUB_OUTPUT"
-            echo "digest=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
-          else
-            echo "Invalid Zernio tag. See publishing/zernio/README.md."
-            exit 1
+          if [[ "$(git rev-list --parents -n 1 HEAD)" != "$GITHUB_SHA $BEFORE" ]]; then
+            exit 0
           fi
+          case "$(git diff --name-only --no-renames "$BEFORE" "$GITHUB_SHA")" in
+            publishing/zernio/request.json) command=schedule; path=publishing/zernio/request.json ;;
+            publishing/zernio/status.json) command=status; path=publishing/zernio/status.json ;;
+            *) exit 0 ;;
+          esac
+          [[ -f "$path" && ! -L "$path" ]]
+          printf 'command=%s\n' "$command" >> "$GITHUB_OUTPUT"
 
   schedule:
-    needs: authorize
+    needs: [authorize, offline-tests]
     if: needs.authorize.outputs.command == 'schedule'
     permissions:
       actions: read
@@ -69,27 +63,25 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ needs.authorize.outputs.commit }}
           persist-credentials: false
-      - name: Upload the approved MP4 and schedule both platforms
+      - name: Schedule the approved master on TikTok and YouTube
         env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+          GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON }}
           GH_TOKEN: ${{ github.token }}
-          APPROVED_COMMIT: ${{ needs.authorize.outputs.commit }}
-        run: python3 publishing/zernio/publish.py schedule publishing/zernio/request.json
+          APPROVED_COMMIT: ${{ github.sha }}
+        run: python3 -m publishing.zernio.publish schedule publishing/zernio/request.json
 
   publication-status:
-    needs: authorize
+    needs: [authorize, offline-tests]
     if: needs.authorize.outputs.command == 'status'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ needs.authorize.outputs.commit }}
           persist-credentials: false
-      - name: Check TikTok and YouTube publication status
+      - name: Read publication results for both platforms
         env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
-          VIDEO_SHA256: ${{ needs.authorize.outputs.digest }}
-        run: python3 publishing/zernio/publish.py status "$VIDEO_SHA256"
+        run: python3 -m publishing.zernio.publish status publishing/zernio/status.json

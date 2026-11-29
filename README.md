@@ -28,3 +28,5 @@ are reused; no extra MCP servers or overlapping always-on plugins are installed.
 ## YUB narration
 
 New productions use the [shared Gemini narration workflow](docs/YUB_NARRATION.md) to generate, align and mix narration against their rendered picture.
+
+The [YUB publishing workflow](publishing/zernio/README.md) packages each master with its SHA-256 and schedules it on TikTok and YouTube Shorts once the owner approves it.

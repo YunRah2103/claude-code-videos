@@ -1,6 +1,5 @@
 """Schedule an owner-approved MP4 and check its Zernio publication status."""
 
-import hashlib
 import json
 import os
 import re
@@ -14,16 +13,17 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from . import drive
+from .manifest import (
+    INTERACTIONS, MANIFEST_NAME, MAX_BYTES, PLATFORMS, WorkflowError,
+    check_mp4, is_digest, require, sha256, validate,
+)
+
 ZERNIO = "https://zernio.com/api/v1"
 GITHUB = "https://api.github.com/repos/YunRah2103/claude-code-videos"
 LONDON = ZoneInfo("Europe/London")
-PLATFORMS = ("tiktok", "youtube")
-MAX_BYTES = 4_000_000_000
-INTERACTIONS = ("allow_comment", "allow_duet", "allow_stitch")
-
-
-class WorkflowError(Exception):
-    pass
+ACTIVE = {"pending", "processing", "uploading"}
+POST_ACTIVE = {"scheduled", "publishing"}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -34,11 +34,6 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 CLIENT = urllib.request.build_opener(NoRedirect())
 
 
-def require(test, message):
-    if not test:
-        raise WorkflowError(message)
-
-
 def safe_code(value):
     if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", value):
         return value
@@ -46,7 +41,7 @@ def safe_code(value):
 
 
 def report(message):
-    for variable in ("ZERNIO_API_KEY", "GH_TOKEN"):
+    for variable in ("ZERNIO_API_KEY", "GH_TOKEN", "GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON"):
         secret = os.getenv(variable)
         if secret:
             message = message.replace(secret, "[redacted]")
@@ -144,51 +139,61 @@ def copy_limited(source, destination, limit):
             output.write(chunk)
 
 
-def video_file(source, temp):
-    if "path" in source:
-        require(set(source) == {"path"}, "Use one MP4 source.")
-        root = Path.cwd()
-        path = (root / source["path"]).resolve()
-        require(path.is_relative_to(root), "The MP4 path must be inside the repository.")
+def video_file(source, production, temp):
+    video = production["video"]
+    path = temp / video["member"]
+    if set(source) == {"drive_file_id"}:
+        with drive.open_video(CLIENT, source["drive_file_id"]) as response:
+            copy_limited(response, path, video["bytes"])
     else:
-        require(set(source) == {"artifact_id", "member"}
+        require(set(source) == {"artifact_id"}
                 and type(source["artifact_id"]) is int and source["artifact_id"] > 0,
-                "Supply a GitHub artifact ID and the exact MP4 member name.")
+                "Supply one GitHub artifact ID or one Google Drive file ID.")
         artifact_id = source["artifact_id"]
         zip_url = api(GITHUB, f"/actions/artifacts/{artifact_id}/zip")
         archive = temp / "artifact.zip"
         with https_request(zip_url, "GET") as response:
             copy_limited(response, archive, MAX_BYTES + 10_000_000)
         with zipfile.ZipFile(archive) as bundle:
-            member = bundle.getinfo(source["member"])
-            path = temp / "video.mp4"
-            require(not member.is_dir() and Path(member.filename).suffix.lower() == ".mp4"
-                    and member.file_size <= MAX_BYTES,
-                    "The selected artifact entry must be an MP4 within 4 GB.")
+            names = bundle.namelist()
+            require(names.count(MANIFEST_NAME) == 1 and names.count(video["member"]) == 1,
+                    "The artifact must contain the approved manifest and exact MP4 filename once each.")
+            require(bundle.getinfo(MANIFEST_NAME).file_size <= 32_768,
+                    "The artifact production manifest is too large.")
+            require(json.loads(bundle.read(MANIFEST_NAME)) == production,
+                    "The artifact production manifest differs from the approved manifest.")
+            member = bundle.getinfo(video["member"])
+            require(not member.is_dir() and member.file_size == video["bytes"],
+                    "The artifact MP4 byte count differs from the approved manifest.")
             with bundle.open(member) as data:
-                copy_limited(data, path, MAX_BYTES)
-    require(path.is_file() and path.suffix.lower() == ".mp4"
-            and 12 <= path.stat().st_size <= MAX_BYTES,
-            "Select an MP4 file within 4 GB.")
-    with path.open("rb") as data:
-        require(data.read(12)[4:8] == b"ftyp", "The selected file lacks an MP4 header.")
+                copy_limited(data, path, video["bytes"])
+    check_mp4(path)
+    require(path.stat().st_size == video["bytes"], "The MP4 byte count differs from the approved manifest.")
     return path
 
 
 def account_id(platform, selector):
-    result = query(ZERNIO, "/accounts", platform=platform, status="connected",
-                   excludeHidden="true", search=selector, limit=100)
+    params = {"platform": platform, "status": "connected", "excludeHidden": "true", "limit": 100}
+    seen = set()
     matches = []
-    for account in result["accounts"]:
-        names = (account.get("_id"), account.get("username"), account.get("displayName"),
-                 account.get("platformUserId"))
-        if account["platform"] == platform and any(
-            isinstance(name, str) and name.lstrip("@").casefold() == selector.casefold()
-            for name in names
-        ):
-            matches.append(account["_id"])
-    require(len(matches) == 1 and not (result.get("pagination") or {}).get("nextCursor"),
-            f"Expected one exact connected {platform} account. Use its Zernio account ID if needed.")
+    while True:
+        result = query(ZERNIO, "/accounts", **params)
+        for account in result["accounts"]:
+            names = (account.get("_id"), account.get("username"), account.get("displayName"),
+                     account.get("platformUserId"))
+            if account["platform"] == platform and any(
+                isinstance(name, str) and name.lstrip("@").casefold() == selector.casefold()
+                for name in names
+            ):
+                matches.append(account["_id"])
+        cursor = (result.get("pagination") or {}).get("nextCursor")
+        if not cursor:
+            break
+        require(cursor not in seen, f"Zernio returned a repeated cursor for {platform}.")
+        seen.add(cursor)
+        params["cursor"] = cursor
+    require(len(matches) == 1,
+            f"Expected one exact connected {platform} account for the approved YUB handle.")
     require(isinstance(matches[0], str) and re.fullmatch(r"[0-9a-fA-F]{24}", matches[0]),
             f"Zernio returned an invalid {platform} account ID.")
     return matches[0]
@@ -196,20 +201,9 @@ def account_id(platform, selector):
 
 def prepare_post(manifest):
     captions = manifest["captions"]
-    for platform, limit in (("tiktok", 2200), ("youtube", 5000)):
-        require(isinstance(captions[platform], str) and len(captions[platform]) <= limit,
-                f"The {platform} caption exceeds its limit or is missing.")
     youtube = manifest["youtube"]
-    require(isinstance(youtube["title"], str) and 0 < len(youtube["title"].strip()) <= 100
-            and type(youtube["madeForKids"]) is bool
-            and type(youtube["containsSyntheticMedia"]) is bool,
-            "Supply a YouTube title and explicit audience and synthetic media settings.")
     tiktok = manifest["tiktok"]
-    require(all(type(tiktok.get(field)) is bool for field in INTERACTIONS),
-            "Set all three TikTok interaction options explicitly.")
-    require(tiktok["commercialContentType"] in ("none", "brand_organic", "brand_content"),
-            "Set the TikTok commercial content disclosure.")
-    targets = {platform: account_id(platform, manifest["accounts"][platform].lstrip("@"))
+    targets = {platform: account_id(platform, manifest["accounts"][platform])
                for platform in PLATFORMS}
     info = query(ZERNIO, f"/accounts/{targets['tiktok']}/tiktok/creator-info", mediaType="video")
     require("PUBLIC_TO_EVERYONE" in {option["value"] for option in info["privacyLevels"]},
@@ -245,7 +239,7 @@ def prepare_post(manifest):
 
 def upload(video):
     media = api(ZERNIO, "/media/presign", payload={
-        "filename": "approved-video.mp4", "contentType": "video/mp4",
+        "filename": video.name, "contentType": "video/mp4",
         "size": video.stat().st_size,
     })
     with video.open("rb") as data:
@@ -269,41 +263,68 @@ def find_post(digest):
 def status(digest):
     post = find_post(digest)
     require(post, "Zernio has no post for this MP4 hash.")
+    report_post(post)
+
+
+def report_post(post):
     post_status = safe_code(post.get("status"))
     report(f"Zernio post status: {post_status}.")
-    failed = post_status in {"failed", "partial", "cancelled", "unknown"}
-    platform_statuses = {}
-    for entry in post["platforms"]:
-        platform = safe_code(entry["platform"])
+    failed = post_status not in POST_ACTIVE | {"published"}
+    platform_statuses = set()
+    for platform in PLATFORMS:
+        entries = [entry for entry in post["platforms"] if entry["platform"] == platform]
+        if len(entries) != 1:
+            report(f"{platform}: missing or ambiguous in the Zernio response.")
+            failed = True
+            continue
+        entry = entries[0]
         platform_status = safe_code(entry.get("status"))
-        platform_statuses[platform] = platform_status
+        platform_statuses.add(platform_status)
         category = entry.get("errorCategory")
         message = f"{platform}: {platform_status}."
         if category or entry.get("errorMessage"):
             message += f" Zernio reports an error ({safe_code(category)}). See the Zernio dashboard for details."
+            failed = True
         report(message)
-        failed |= platform_status in {"failed", "cancelled", "unknown"}
-    require(set(platform_statuses) == set(PLATFORMS), "Zernio did not report both target platforms.")
-    require(not failed, "One or more platform publications failed or were cancelled.")
+        failed |= platform_status not in ACTIVE | {"published"}
+    require(len(post["platforms"]) == len(PLATFORMS), "Zernio returned unexpected publication destinations.")
+    require(not failed, "One or more platform publications failed or could not be verified.")
+    return platform_statuses
 
 
-def schedule(manifest_path):
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    when = london_time(manifest["scheduled_for"])
-    digest = manifest["sha256"]
-    require(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest),
-            "The manifest needs a lowercase SHA-256 of the approved MP4.")
-    if find_post(digest):
+def verify_schedule(post, when, targets):
+    statuses = report_post(post)
+    require(post.get("status") == "scheduled" and statuses <= ACTIVE,
+            "Zernio did not confirm a future schedule for both platforms.")
+    actual = {entry["platform"]: entry.get("accountId") for entry in post["platforms"]}
+    require(actual == targets, "Zernio reported destinations different from the approved YUB accounts.")
+    for entry in post["platforms"]:
+        recorded = datetime.fromisoformat(entry.get("scheduledFor") or post["scheduledFor"])
+        require(recorded.tzinfo is not None and recorded.astimezone(UTC) == when.astimezone(UTC),
+                "Zernio reported a publication time different from the approved London time.")
+    report(f"Zernio confirmed TikTok and YouTube are scheduled for {when.isoformat()} Europe/London.")
+
+
+def schedule(request_path):
+    request = json.loads(request_path.read_text(encoding="utf-8"))
+    require(request["approval"] == "publish-to-tiktok-and-youtube",
+            "The request must record the owner's explicit public scheduling approval.")
+    production = request["production"]
+    validate(production)
+    when = london_time(request["scheduled_for"])
+    digest = production["video"]["sha256"]
+    if existing := find_post(digest):
         report("This MP4 already has a Zernio post. No upload was attempted.")
-        status(digest)
+        report_post(existing)
+        require(existing.get("status") == "scheduled"
+                and datetime.fromisoformat(existing["scheduledFor"]).astimezone(UTC) == when.astimezone(UTC),
+                "The existing post is not scheduled for the newly requested time.")
         return
     require_future(when)
     with tempfile.TemporaryDirectory() as directory:
-        video = video_file(manifest["video"], Path(directory))
-        with video.open("rb") as data:
-            actual = hashlib.file_digest(data, "sha256").hexdigest()
-        require(actual == digest, "The MP4 does not match the approved SHA-256.")
-        payload = prepare_post(manifest)
+        video = video_file(request["source"], production, Path(directory))
+        require(sha256(video) == digest, "The MP4 does not match the approved SHA-256.")
+        payload = prepare_post(production["publish"])
         require_future(when)
         ref = api(GITHUB, "/git/refs", payload={"ref": f"refs/tags/zernio-reserved/{digest}",
                                                 "sha": os.environ["APPROVED_COMMIT"]})
@@ -318,9 +339,15 @@ def schedule(manifest_path):
             mediaItems=[{"type": "video", "url": media_url}],
         )
         created = api(ZERNIO, "/posts", payload=payload, idem=external_id(digest))
-        require(created.get("post", {}).get("_id"), "Zernio did not return a post ID. Check status before retrying.")
-        report(f"Zernio accepted the scheduling request for {when.isoformat()} Europe/London.")
-    status(digest)
+        post_id = created.get("post", {}).get("_id")
+        require(isinstance(post_id, str) and re.fullmatch(r"[0-9a-fA-F]{24}", post_id),
+                "Zernio did not return a valid post ID. Check status before retrying.")
+        report(f"Zernio post ID: {post_id}.")
+        post = find_post(digest)
+        require(post and post.get("_id") == post_id,
+                "Zernio did not return the new post on read-back. Check status before retrying.")
+        targets = {entry["platform"]: entry["accountId"] for entry in payload["platforms"]}
+        verify_schedule(post, when, targets)
 
 
 def main():
@@ -328,10 +355,12 @@ def main():
         command, argument = sys.argv[1:]
         if command == "schedule":
             schedule(Path(argument))
-        elif command == "status" and re.fullmatch(r"[0-9a-f]{64}", argument):
-            status(argument)
+        elif command == "status":
+            digest = json.loads(Path(argument).read_text(encoding="utf-8"))["sha256"]
+            require(is_digest(digest), "Status requires the lowercase SHA-256 of the approved MP4.")
+            status(digest)
         else:
-            raise WorkflowError("Invalid publishing command or MP4 hash.")
+            raise WorkflowError("Invalid publishing command.")
     except WorkflowError as error:
         report(str(error))
         return 1

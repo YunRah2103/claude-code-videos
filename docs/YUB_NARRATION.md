@@ -26,4 +26,6 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 ```
 
-Omit `picture_artifact` to produce a recording for an existing local render. A push that introduces this workflow on the production branch starts the Jaguar test. The action runs offline contract tests first and saves successful audio to the Actions cache. The recording and optional master are downloadable build artifacts. Enable the workflow only on trusted branches because the generation step uses the repository secret.
+Omit `picture_artifact` to produce a recording for an existing local render. The action runs offline contract tests first and saves successful audio to the Actions cache. The recording and optional master are downloadable build artifacts. Enable the workflow only on trusted branches because the generation step uses the repository secret.
+
+For a publishing-ready master, include an episode `publishing.json` alongside `narration.json`. The finished master artifact contains the MP4 and its production manifest. Its ID and video hash are returned as `master_artifact_id` and `master_sha256` to the calling workflow. See [YUB publishing](../publishing/zernio/README.md) for approval and scheduling.
