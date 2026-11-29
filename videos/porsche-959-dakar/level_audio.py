@@ -19,7 +19,7 @@ def level(source, destination):
     print(f"Source loudness after vocal presence EQ: {values['input_i']} LUFS.")
     fields = {"I": "input_i", "TP": "input_tp", "LRA": "input_lra", "thresh": "input_thresh"}
     measured = ":".join(f"measured_{name}={values[key]}" for name, key in fields.items())
-    filter_graph = f"{presence},{target}:{measured}:offset={values['target_offset']}"
+    filter_graph = f"{presence},{target}:{measured}:offset={values['target_offset']},aresample=48000,asetpts=N/SR/TB,atrim=end=23"
     subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(source), "-map", "0:v:0", "-map", "0:a:0",
          "-c:v", "copy", "-af", filter_graph, "-c:a", "aac", "-ar", "48000", "-b:a", "320k",

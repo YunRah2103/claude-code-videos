@@ -2,7 +2,9 @@ name: YUB 005 Dakar louder master
 on:
   push:
     branches: [ccr-e1faef6c-0xpkp7]
-    paths: ['.github/workflows/yub-porsche-959-dakar-level.yml']
+    paths:
+      - .github/workflows/yub-porsche-959-dakar-level.yml
+      - videos/porsche-959-dakar/level_audio.py
 
 permissions:
   contents: read
@@ -33,6 +35,10 @@ jobs:
           python3 videos/porsche-959-dakar/level_audio.py "$source" "$revised"
           picture_hash() { ffmpeg -v error -i "$1" -map 0:v:0 -c copy -f hash -hash sha256 -; }
           test "$(picture_hash "$source")" = "$(picture_hash "$revised")"
+          for stream in v a; do
+            duration="$(ffprobe -v error -select_streams "${stream}:0" -show_entries stream=duration -of csv=p=0 "$revised")"
+            test "$duration" = 23.000000
+          done
           ffmpeg -v error -xerror -i "$revised" -f null -
       - uses: ./.github/actions/yub-master
         with:
