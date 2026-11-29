@@ -1,0 +1,10 @@
+# YUB cinematic production standard
+
+The approved five-second Porsche 959 visual test is the minimum visual benchmark for YUB automotive productions. Each scene must hold up alongside that reference before the master is rendered.
+
+1. Read [the asset library](../assets/README.md) first. Reuse an appropriate verified vehicle, material or set. Commission or build new geometry where dimensions, lighting behaviour or the story require it. Add reusable originals and licensed assets to the library when the terms permit. For restricted assets, record the author, source, release, pinned checksum and reproducible import steps. Never commit their source meshes.
+2. Use realistically proportioned automotive geometry, separate glass and lamp assemblies, metallic paint, panel gaps, wheels and brakes. Preserve adult human proportions. Treat the approved Cycles/AgX pipeline, grounded light sources, tactile surface detail and sober colour palette as the house standard.
+3. Use the camera to communicate the story. Begin on the conflict at frame zero. Keep type restrained, make each shot develop the story, and favour purposeful photographic close-ups over decorative camera moves.
+4. Generate one continuous voice take automatically with the [shared Gemini narration integration](YUB_NARRATION.md), or use its verified cache. Stop on HTTP 429. Conform the footage from the actual speech timing, then mix environmental effects and music under the narrator.
+5. Review inexpensive stills and time-based previews from every scene side by side with the approved reference. Check geometry, materials, human scale, light, composition, motion, sound and caption timing. Revise any scene that slips into a toy-like or simplified look. Audit the complete encode and playback before delivery.
+6. Render the approved cut at native 1080 × 1920 and 30 fps. Deliver the MP4 through the [shared publishing artifact action](../.github/actions/yub-master/action.yml). It must include the exact master and manifest with SHA-256 and both platforms' metadata. Confirm the downloadable artifact with the existing Zernio reader. Scheduling still requires explicit owner approval.

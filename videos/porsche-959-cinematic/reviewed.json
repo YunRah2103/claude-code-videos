@@ -1,0 +1,38 @@
+{
+  "native_render": true,
+  "reviewed_scenes": [
+    "Rejected",
+    "Forbidden Porsche",
+    "Years in storage",
+    "Changing the rules",
+    "Freedom",
+    "Final payoff"
+  ],
+  "preview_frames": [
+    1,
+    28,
+    54,
+    75,
+    106,
+    140,
+    177,
+    205,
+    239,
+    268,
+    290,
+    323,
+    353,
+    378,
+    402,
+    432,
+    465,
+    498,
+    529,
+    555,
+    593,
+    638,
+    674,
+    705
+  ],
+  "review_sheet_sha256": "13983ee5bdb7378cd7ef937d552a36148ee90db704f1e12de1eb88f9041d42c0"
+}

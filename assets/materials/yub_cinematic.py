@@ -151,3 +151,34 @@ def text(name, value, pos, size, mat, font, rotation=(math.pi/2,0,0)):
     obj.rotation_euler=rotation
     obj.data.materials.append(mat)
     return obj
+
+
+def photographic_material(name, assets, slug, repeat, tint=(1,1,1), normal_strength=.35):
+    mat=surface(name,(.13,.13,.13),.45)
+    nodes=mat.node_tree.nodes
+    links=mat.node_tree.links
+    uv=nodes.new("ShaderNodeTexCoord")
+    mapping=nodes.new("ShaderNodeVectorMath")
+    mapping.operation="MULTIPLY"
+    mapping.inputs[1].default_value=(*repeat,1)
+    links.new(uv.outputs["UV"],mapping.inputs[0])
+    maps={}
+    for channel,color_space in (("color","sRGB"),("normal","Non-Color"),("rough","Non-Color")):
+        image=nodes.new("ShaderNodeTexImage")
+        image.image=bpy.data.images.load(str(assets/f"{slug}_{channel}.jpg"),check_existing=True)
+        image.image.colorspace_settings.name=color_space
+        links.new(mapping.outputs[0],image.inputs["Vector"])
+        maps[channel]=image.outputs["Color"]
+    shader=nodes.get("Principled BSDF")
+    multiply=nodes.new("ShaderNodeMixRGB")
+    multiply.blend_type="MULTIPLY"
+    multiply.inputs[0].default_value=1
+    multiply.inputs[2].default_value=(*tint,1)
+    links.new(maps["color"],multiply.inputs[1])
+    links.new(multiply.outputs["Color"],shader.inputs["Base Color"])
+    normal=nodes.new("ShaderNodeNormalMap")
+    normal.inputs["Strength"].default_value=normal_strength
+    links.new(maps["normal"],normal.inputs["Color"])
+    links.new(normal.outputs[0],shader.inputs["Normal"])
+    links.new(maps["rough"],shader.inputs["Roughness"])
+    return mat

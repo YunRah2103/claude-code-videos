@@ -1,5 +1,7 @@
 # Claude Code Videos
 
+For YUB automotive productions, follow [the approved cinematic standard](docs/YUB_CINEMATIC_STANDARD.md) and [reusable asset library](assets/README.md). The legacy sprite and pixel-rendering instructions below apply to legacy explainers.
+
 Default: Sonnet, low effort. Minimise tokens while completing the requested video.
 Use one agent. No automatic teams, extra MCP servers, long plans or repeated audits.
 Reply briefly; do not print source, base64, word timings or full logs into chat.

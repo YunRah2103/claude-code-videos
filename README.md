@@ -25,6 +25,10 @@ Full workflow: [docs/PIXEL_WORKFLOW.md](docs/PIXEL_WORKFLOW.md).
 Logs and new renders stay in ignored `out/`. Existing character and example assets
 are reused; no extra MCP servers or overlapping always-on plugins are installed.
 
+## YUB cinematic production
+
+Follow the [cinematic production standard](docs/YUB_CINEMATIC_STANDARD.md) and check the [reusable asset library](assets/README.md) before building a scene.
+
 ## YUB narration
 
 New productions use the [shared Gemini narration workflow](docs/YUB_NARRATION.md) to generate, align and mix narration against their rendered picture.
