@@ -15,7 +15,7 @@ Open Sans Bold is used for physical signage and document headlines. Open Sans Re
 Install the official Blender 4.3.2 build, FFmpeg, the Open Sans font package, and the pinned Python packages in the repository requirements plus SciPy. Some Linux distribution builds disable Open Image Denoise. Use the official build for the settings below.
 
 ```sh
-src=videos/porsche-959/visual-test
+src=videos/porsche-959-visual-test
 out=out/porsche-959-visual-test
 mkdir -p "$out"
 bash "$src/fetch-assets.sh" "$out/assets"
@@ -30,7 +30,7 @@ ffmpeg -framerate 30 -i "$out/frames/%04d.png" -i "$out/score.wav" \
   -movflags +faststart "$out/Yub-Porsche-959-Visual-Test.mp4"
 ```
 
-The optional Actions workflow splits the native Cycles render across standard CPU runners. The job that assembles the review copy can verify and download the encrypted intermediate archives without exposing unapproved renders. The certificate at `render-request.pem` is public. The operator keeps the associated private key outside Git. The workflow runs on changes to the certificate on the production branch and uses a one-day artifact lifetime.
+The optional Actions workflow splits the native Cycles render across standard CPU runners. The operator can verify and download the encrypted intermediate archives without exposing unapproved renders. The certificate at `render-request.pem` is public. The operator keeps the associated private key outside Git. Generate a new RSA recipient certificate for each review render. Commit the public certificate on the production branch to trigger the workflow. It uses a one-day artifact lifetime.
 
 ## Asset provenance
 

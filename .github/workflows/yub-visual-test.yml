@@ -2,7 +2,7 @@ name: YUB visual test frames
 on:
   push:
     branches: [ccr-e1faef6c-0xpkp7]
-    paths: ['videos/porsche-959/visual-test/render-request.pem']
+    paths: ['videos/porsche-959-visual-test/render-request.pem']
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
       matrix:
         start: [1, 9, 17, 25, 33, 41, 49, 57, 65, 73, 81, 89, 97, 105, 113, 121, 129, 137, 145]
     env:
-      SOURCE: videos/porsche-959/visual-test
+      SOURCE: videos/porsche-959-visual-test
       FIRST_FRAME: ${{ matrix.start }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

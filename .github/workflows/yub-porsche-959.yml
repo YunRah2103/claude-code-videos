@@ -4,7 +4,7 @@ on:
     branches: [ccr-e1faef6c-0xpkp7]
     paths:
       - 'videos/porsche-959/**'
-      - '!videos/porsche-959/visual-test/**'
+      - '.github/workflows/yub-porsche-959.yml'
   workflow_dispatch:
 
 permissions:

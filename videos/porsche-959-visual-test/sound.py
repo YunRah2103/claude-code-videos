@@ -40,7 +40,8 @@ def score():
         fundamental=np.sin(2*np.pi*(36.71*t+.8*np.sin(.70*t))+.12*phase)
         tension=np.sin(2*np.pi*55.0*t+.8*np.sin(1.03*t+phase))
         grit=np.sin(2*np.pi*73.42*t+.2*np.sin(4.2*t+phase))
-        mix[:,channel]=(fundamental*.032+tension*.021+grit*.012)*pulse*wash+room*.035+air*.009
+        upper=np.sin(2*np.pi*146.84*t+2.1*np.sin(1.31*t+phase))
+        mix[:,channel]=(fundamental*.032+tension*.024+grit*.014+upper*.011)*pulse*wash+room*.036+air*.011
 
     def insert(when,signal,gain,pan=0):
         offset=round(when*SR)
