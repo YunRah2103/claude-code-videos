@@ -47,7 +47,7 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
       "id": "A1",
       "test": "Working local-first mobile/desktop dashboard accepts and exports real snapshots without paid API or leaking private analytics.",
       "status": "partial",
-      "evidence": "Exact committed HTML delivered, script and mock DOM persistence tested; real Chromium navigation blocked by administrator policy."
+      "evidence": "Private downloadable dashboard preloaded with 15 authorized snapshots, validated using mocked DOM; real browser UI testing still outstanding."
     },
     {
       "id": "A2",
@@ -59,7 +59,7 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
       "id": "A3",
       "test": "Document and verify free permitted public trend discovery and competitor collection workflow, including actual source-backed automotive examples if accessible; no restricted scraping.",
       "status": "partial",
-      "evidence": "Official Creative Center, Research API and Display API documentation verified; manual permitted research workflow documented. No live automotive trend figures obtained."
+      "evidence": "Historical US automotive signals (#teslaroadster and #roadster) recorded from indexed Creative Center snapshot, crawled approximately 3 weeks before retrieval 29 Nov 2026; no current UK ranking or known reporting window. Manual competitor collection still needed."
     },
     {
       "id": "A4",
@@ -71,7 +71,7 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
       "id": "A5",
       "test": "Support own-account performance import (Metricool or TikTok Studio export if available), analytics kept private, recommendations based on retention and engagement.",
       "status": "partial",
-      "evidence": "Authorized Metricool query returned 15 actual account posts; adapter and summary tested; watch time/completion unavailable, transfer to local dashboard manual."
+      "evidence": "Private edition starts with 15 actual Metricool snapshots; watch time and completion still absent; future data refresh manual."
     },
     {
       "id": "A6",
@@ -80,7 +80,7 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
       "evidence": "README, runnable HTML and reproducible tests committed; real browser UI test blocked. No paid APIs, publishing, or main modifications."
     }
   ],
-  "iteration_count": 2,
+  "iteration_count": 3,
   "max_scheduled_iterations": 8,
   "scheduled_iterations_used": 0,
   "automation_id": null,
@@ -89,7 +89,8 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
     "Core JavaScript assertions passed for outlier ratio, velocity, deduplication and sparse sample handling; fetched committed file to verify.",
     "Implemented evidence-ranked story queue, original production briefs and Metricool import with missing data handling.",
     "Verified authorized Metricool TikTok analytics retrieval; private snapshot export supplied to user outside repository.",
-    "Committed research and setup documentation and reproducible Node tests; 17 assertions passed on exact HTML source."
+    "Committed research and setup documentation and reproducible Node tests; 17 assertions passed on exact HTML source.",
+    "Added research desk with dated historical US hashtag observations from TikTok Creative Center; no current UK automotive demand claim. Added idea import and combined backup/restore. Delivered private HTML edition with 15 actual snapshots embedded outside public repository; tested 21 assertions in mocked DOM, including initial data count."
   ],
   "evidence": [
     "Commit 958a812166785c9e1283bcffb5ab49a759b568e8",
@@ -98,7 +99,10 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
     "https://developers.tiktok.com/products/research-api/",
     "5f590ea9d3e67c0f782a0bd3f5f4fb512db9bc5d",
     "9c1a8ed7552da9138390e530ce6de231cc2adffa",
-    "7036d92864d8d62bdf8fd71f15e8da2a83426f2f"
+    "7036d92864d8d62bdf8fd71f15e8da2a83426f2f",
+    "6f07d8b50336cfb9f84d362d01b102809da73dae",
+    "7a5d295bd75845c51ff664e3858b290b157182bc",
+    "https://ads.tiktok.com/creative/creativeCenter/trends?level=0"
   ],
   "pending_jobs": [],
   "blockers": [
@@ -107,7 +111,7 @@ A checkpoint-based protocol for ChatGPT sessions and optional scheduled tasks. T
     "Chromium navigation blocked by administrator; true browser testing requires supported environment or user testing.",
     "Public repo: no private analytics or credentials."
   ],
-  "next_step": "Improve actual permitted public automotive research evidence and usability, without fabricating trend signals; add robust time-zone and input validation, import idea queue and explicit data-source provenance. Seek a supported browser testing environment, do not bypass browser restrictions. Stop if no further useful work is possible without user action.",
+  "next_step": "Review actual current automotive sources if accessible; implement explicit source observation dates, timezone-safe imports and improved usability. Real browser UI test requires supported environment. No fake trends or paid APIs. Stop if blocked.",
   "last_updated_utc": "2026-11-29",
   "scheduler": {
     "title": "Yub Intelligence Goal",
