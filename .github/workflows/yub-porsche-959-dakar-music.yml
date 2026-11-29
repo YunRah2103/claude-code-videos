@@ -132,9 +132,14 @@ jobs:
           original=out/original/Yub-005-Porsche-959-Dakar.mp4
           revised=out/Yub-005-Porsche-959-Dakar.mp4
           ffmpeg -v error -i "$original" -i out/revised.wav -map 0:v:0 -map 1:a:0 \
-            -c:v copy -c:a aac -b:a 256k -movflags +faststart "$revised"
+            -c:v copy -c:a pcm_s16le -video_track_timescale 15360 out/remix.mov
+          python "$EPISODE/level_audio.py" out/remix.mov "$revised"
           hash_video() { ffmpeg -v error -i "$1" -map 0:v:0 -c:v copy -f hash -hash sha256 -; }
           test "$(hash_video "$original")" = "$(hash_video "$revised")"
+          for stream in v a; do
+            duration="$(ffprobe -v error -select_streams "${stream}:0" -show_entries stream=duration -of csv=p=0 "$revised")"
+            test "$duration" = 23.000000
+          done
           ffmpeg -v error -xerror -i "$revised" -f null -
       - uses: ./.github/actions/yub-master
         with:

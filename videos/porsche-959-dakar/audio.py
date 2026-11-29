@@ -59,8 +59,8 @@ def mix(voice, output, music=None):
         score = sosfilt(butter(2,6100,fs=SR,btype="lowpass",output="sos"),score,axis=0)
         level = np.interp(t,(0,.08,2.86,3.10,6.80,7.10,11.84,12.10,17.8,18.06,
                              19.02,19.24,21.80,22.80,23.0),
-                             (0,.76,.67,.34,.34,.65,.93,1,.82,.97,.76,.35,.35,.66,0))
-        score = cinematic.shared.peak(score,-11.5)*level[:,None]
+                             (0,.84,.79,.55,.55,.74,.95,1,.89,1,.85,.52,.52,.78,0))
+        score = cinematic.shared.peak(score,-2.5)*level[:,None]
     for start,length,pan,gain in ((0,3,-.16,.39),(9.48,2.52,.22,.27),
                                  (12,3.18,-.15,.43),(15,2.96,.21,.33),(18,5,.02,.27)):
         w = cinematic.time(length)
