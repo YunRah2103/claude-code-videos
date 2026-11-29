@@ -1,6 +1,6 @@
 # YUB vehicle master quality goal
 
-**Status: Blocked on suitable source meshes.** This checkpoint does not replace the active Yub Intelligence goal.
+**Status: McLaren source resolved. Countach remains blocked on a suitable source.**
 
 ## Completion criteria
 
@@ -16,4 +16,8 @@
 - **Countach LP400:** Obtained [Chrisaelus's CC BY 4.0 download](https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2) from the [public Objaverse archive](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-028/cef185a8cd654827b5831f8cbff04ae2.glb). SHA-256 `4328a80d5a840695a5a92e8acb4227e8a76951be7781801e1cc9ed4e5c901bde`. Imported in Blender and inspected front and rear renders and two cutaways. The cockpit has minimal detail and the engine area has an enclosing shell without a visible V12 when exposed. This model is an exterior reference candidate only.
 - Current master versions are the studies at `ce4bb807614c3265956f9a0de064ebf9198e99d4`. Visual parity remains unmet. No replacement asset passed the review.
 
-Resume when the author-supplied F1 archive or a high-detail LP400 source with cockpit, engine, and verifiable usage rights becomes available. Check each source directly in Blender before committing an upgraded master or rendering the paired sequence.
+## McLaren source resolved
+
+The user supplied the correct free Wire Wheels Club ZIP. Verified the archive and FBX, built a private master and set up the approved warehouse camera and lighting. The inspection covered the silver body, three-seat cockpit, BMW V12, gold foil, doors and deck. The build recipe remains in the vehicle folder alongside the original study.
+
+The remaining source blocker is a high-detail LP400 with cockpit, engine and verifiable usage rights. Test it directly in Blender before replacing the Countach or rendering the paired sequence.
