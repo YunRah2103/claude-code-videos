@@ -57,7 +57,7 @@ def assemble(master, renders, output, step):
                 captions(caption_path,first,end)
                 filters = ("scale=1080:1920:flags=lanczos:out_color_matrix=bt709,"
                            "format=yuv420p,setsar=1,fps=30,"
-                           f"tpad=stop_mode=clone:stop_duration=.1,ass={caption_path}")
+                           f"tpad=stop_mode=clone:stop=3,ass={caption_path}")
             else:
                 inputs = ("-ss",f"{first/FPS:.9f}","-threads","4","-i",master)
                 filters = "setsar=1"

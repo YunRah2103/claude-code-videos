@@ -8,6 +8,10 @@ on:
       - 'videos/ferrari-f40-frenzy/presenter_*.py'
   workflow_dispatch:
 
+concurrency:
+  group: yub-f40-presenter-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   actions: read
