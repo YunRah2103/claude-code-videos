@@ -5,3 +5,9 @@ The short uses the [checksum-pinned F40 master](../../assets/vehicles/ferrari-f4
 The native production workflow renders the base picture and caches the single Gemini Orus take. To revise the factory or desk, render frames 91–210, 211–360 and 421–510 with `picture.py --step 3`. Run `inserts.py <frames> <insert-directory>` to interpolate each shot without blending across cuts. The final workflow combines both inserts, the native footage, the existing Orus take and the supplied music. It adds the embedded captions and `yub_cars` watermark and verifies the 666-frame, 1080 × 1920 H.264 master and its stereo audio.
 
 Each mastering run accepts the production inputs through a one-use encrypted transfer and invokes the shared `yub-master` action for the exact output. The action packages `Yub-006-Ferrari-F40.mp4` with `production.json` and verifies the downloadable artifact using the publishing reader. Run the same workflow for subsequent audio or visual revisions. Publishing is a separate owner-approved step.
+
+## Presenter edition
+
+The presenter edition uses the [permanent YUB presenter](../../assets/characters/yub-presenter/README.md) for six new Cycles pickups. He walks into the same warehouse as the price reveal, leans into the side window, points along the factory lane, lifts the allocation sheet, reacts to Mansell's reported sale, and steps clear as the F40 pulls away. The master keeps the checked Gemini Orus soundtrack, music and effects byte-for-byte and retains the original road sequence for the final line.
+
+The presenter workflow renders the pickups in parallel. The edit checks the SHA-256 of the pinned picture revision, replaces the six matching frame ranges, and validates the 666-frame portrait export and unchanged AAC packets. The existing YUB mastering action packages the MP4 and `production.json` and verifies the download without calling Zernio publishing.

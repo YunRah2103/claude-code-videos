@@ -1,0 +1,93 @@
+name: YUB 006 Ferrari F40 presenter edition
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - '.github/workflows/yub-f40-frenzy-presenter.yml'
+      - 'assets/characters/yub-presenter/**'
+      - 'videos/ferrari-f40-frenzy/presenter_*.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pickups:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103' && github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [entrance, interior, factory, orders, price, departure]
+    env:
+      SHOT: ${{ matrix.shot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install the approved Blender build and verify both masters
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-open-sans libgl1 libxkbcommon0 libsm6 libxfixes3
+          mkdir -p out/cache
+          binary=blender-4.3.2-linux-x64.tar.xz
+          for mirror in https://ftp.halifax.rwth-aachen.de/blender https://mirrors.dotsrc.org/blender https://mirrors.ocf.berkeley.edu/blender https://download.blender.org; do
+            curl -fsSL --retry 1 --max-time 150 "$mirror/release/Blender4.3/$binary" -o "out/$binary" && break
+          done
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 "out/$binary" | sha256sum -c -
+          tar -C out -xf "out/$binary"
+          (cd assets/vehicles/ferrari-f40 && sha256sum -c MASTER.sha256)
+          (cd assets/characters/yub-presenter && sha256sum -c MASTER.sha256)
+          if [[ "$SHOT" != orders && "$SHOT" != price ]]; then
+            bash assets/materials/fetch-cinematic-textures.sh out/cache warehouse
+          fi
+      - name: Render the presenter pickup
+        run: |
+          out/blender-4.3.2-linux-x64/blender -b -t "$(nproc)" --python-exit-code 42 \
+            -P videos/ferrari-f40-frenzy/presenter_picture.py -- --cache out/cache --out out/frames \
+            --scale 46 --samples 10 --step 2 --threads "$(nproc)" --shots "$SHOT" >out/render.log 2>&1 || {
+              tail -n 80 out/render.log
+              exit 1
+            }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f40-presenter-pickup-${{ matrix.shot }}
+          path: out/frames/*.png
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
+  master:
+    needs: pickups
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: f40-presenter-pickup-*
+          path: out/frames
+          merge-multiple: true
+      - name: Recover the verified picture revision and install finishing tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-open-sans
+          gh run download 46446765781 --name yub-master-ferrari-f40-frenzy-1 --dir out/prior
+      - name: Assemble and verify the presenter edition
+        id: assemble
+        run: |
+          video=out/Yub-006-Ferrari-F40-Presenter.mp4
+          python3 videos/ferrari-f40-frenzy/presenter_edit.py \
+            out/prior/Yub-006-Ferrari-F40.mp4 out/frames "$video" --step 2
+          hash=$(sha256sum "$video")
+          printf 'sha256=%s\n' "${hash%% *}" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: ferrari-f40-frenzy
+          video: out/Yub-006-Ferrari-F40-Presenter.mp4
+          expected_sha256: ${{ steps.assemble.outputs.sha256 }}

@@ -1,0 +1,9 @@
+# YUB presenter
+
+Append the **YUB Presenter** collection from [yub-presenter.blend](yub-presenter.blend). The collection faces local −Y, uses metres and has a single placement control named **YUB | Root**. It contains its own materials, face and hair geometry, and articulated hip, spine, head, arms, hands and legs. The outfit is a plain white cotton T-shirt, black jeans and white trainers.
+
+The base was the original 3D `person()` host from [Phantom Syntopia](../../../videos/phantom-syntopia/src/models.py), with the creator wardrobe from the [Main Guy design](../../../characters/main-guy/README.md). The Blender adaptation keeps the source's dark swept hair, thin silver glasses, warm brown palette and reach-target pose design. It reshapes the jaw, nose, eye sockets and crown, adds separate fingers and dress materials, and sets the new proportions and stance. The supplied portrait guided those changes. The Blender master uses procedural geometry and materials throughout.
+
+The saved NLA tracks include **Walk in**, **Point at car**, **Inspect interior**, **Hold document**, **React in disbelief**, **Step back** and **Turn to camera**. Unmute the matching track on each control for a clip. For scripted production, add this folder to Blender Python's module path, call `motion.append()` once, then call `motion.pose()` with the shot time, root placement, yaw, gesture and optional local wrist targets. Parent props to the hand controls or constrain them to the hand contact point. The saved clips use a transform hierarchy and the scripted poses solve wrist placement with two-bone reach. Rebuild the master with `blender -b -P assets/characters/yub-presenter/build.py` from the repository root.
+
+The [Ferrari presenter pickups](../../../videos/ferrari-f40-frenzy/presenter_picture.py) demonstrate blocking, bare-cabin inspection, paperwork hand contact and clearing a moving car.
