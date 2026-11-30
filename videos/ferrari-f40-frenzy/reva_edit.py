@@ -59,8 +59,9 @@ def soundtrack(voice_path, music_path, out):
     t = cinematic.time(DURATION)
     voice = cinematic.shared.decode(voice_path, 1)[:len(t), 0]
     music = cinematic.shared.decode(music_path, 2)
-    if len(voice) != len(t) or not len(music):
+    if len(voice) < len(t) - round(.05*SR) or not len(music):
         raise ValueError("Rev A needs the conformed narration track and a music bed.")
+    voice = np.pad(voice, (0,len(t)-len(voice)))
     if len(music) < len(t):
         # Extend the supplied track with a short equal-power crossfade.
         original = music.copy()

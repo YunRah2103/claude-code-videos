@@ -23,11 +23,11 @@ BLINKS = {"walk": .77, "hook": 1.14, "lean": .83, "factory": .59,
 
 def host_pose(name, scene, root, controls, cam, t, u, paper, activity):
     if name == "hook":
-        previous.act(controls, t, (1.39, -.78, 0), yaw=-.31,
+        previous.act(controls, t, (1.39, -.78, 0), yaw=.22,
                      gesture="React in disbelief", intensity=.45 + .22 * math.sin(math.pi*u),
-                     gaze=-.15 + .27*previous.ease(u), down=-.05)
-        target = (1.03, -.71, 1.31)
-        cam.data.lens = 48
+                     gaze=-.24 + .36*previous.ease(u), down=-.05)
+        target = (1.04, -.71, 1.35)
+        cam.data.lens = 53 + 4*u
         pose(cam, (2.31-.04*u, -2.94+.11*u, 1.54), target, target)
         return
     old = PREVIOUS_POSES[name]
