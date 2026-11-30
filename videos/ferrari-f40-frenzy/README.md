@@ -17,9 +17,10 @@ The presenter workflow renders the pickups in parallel. The edit checks the SHA-
 The source is the reusable `assets/characters/yub-presenter/yub-presenter.blend`
 collection, adapted from the Phantom Syntopia 3D host and the Main Guy wardrobe.
 Rev A applies a continuous lower-jaw deformation, lip shapes, gaze and eyelid
-controls to this collection at shot load. The shot loader also lifts the lowest
-fringe tips away from the glasses and softens reflections on the hair. It uses
-the existing wrist targets for the cabin, paperwork and telephone action.
+controls to this collection at shot load. The same setup adds the embroidered
+LTN cap, tucks the hair under its crown, softens the glasses reflections and
+animates a friendly expression alongside the speech. The blocking reuses the
+existing wrist targets for the cabin, paperwork and telephone action.
 The Ferrari geometry and materials come from the checksum-pinned F40 master.
 
 `reva_sound.py` takes the cached Gemini Orus WAV, aligns the phones, tightens the
