@@ -47,6 +47,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Receive and verify the encrypted production inputs
+        id: transfer
         run: |
           python - <<'PY'
           import base64
@@ -95,21 +96,41 @@ jobs:
               raise SystemExit("Supplied inputs failed SHA-256 verification.")
           archive = root/"input.zip"
           archive.write_bytes(payload)
-          names = {"music.mp3", "assembly-and-orders.mp4", "receipt.mp4"}
+          sources = {"music.mp3", "assembly-and-orders.mp4", "receipt.mp4"}
+          master = "Yub-006-Ferrari-F40.mp4"
           with zipfile.ZipFile(archive) as inputs:
-              if len(inputs.infolist()) != len(names) or set(inputs.namelist()) != names:
+              names = set(inputs.namelist())
+              if len(inputs.infolist()) != len(names) or names not in (sources, {master}):
                   raise SystemExit("Unexpected mastering input files.")
               for name in names:
                   (root/name).write_bytes(inputs.read(name))
+          destination = Path(os.environ["GITHUB_OUTPUT"])
+          if master in names:
+              video = root/master
+              output = Path("out")/master
+              output.parent.mkdir(exist_ok=True)
+              output.write_bytes(video.read_bytes())
+              with output.open("rb") as raw:
+                  digest = hashlib.file_digest(raw, "sha256").hexdigest()
+              with destination.open("a") as result:
+                  print("mode=master", f"sha256={digest}", sep="\n", file=result)
+          else:
+              with destination.open("a") as result:
+                  print("mode=sources", file=result)
           (root/"private.pem").unlink()
           archive.unlink()
           PY
       - name: Install finishing dependencies
+        env:
+          INPUT_MODE: ${{ steps.transfer.outputs.mode }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-open-sans
-          python -m pip install -r requirements.txt scipy==1.17.0
+          if [[ "$INPUT_MODE" == sources ]]; then
+            python -m pip install -r requirements.txt scipy==1.17.0
+          fi
       - name: Retrieve the native picture and verified Gemini Orus take
+        if: steps.transfer.outputs.mode == 'sources'
         run: |
           [[ "$PICTURE_RUN" =~ ^[0-9]+$ ]]
           mkdir -p out/segments out/narration
@@ -117,6 +138,7 @@ jobs:
           gh run download "$PICTURE_RUN" --pattern 'yub006-part-*' --dir out/segments --repo "$GITHUB_REPOSITORY"
           gh run download "$PICTURE_RUN" --name yub006-orus --dir out/narration --repo "$GITHUB_REPOSITORY"
       - name: Finish picture and sound and verify the export
+        if: steps.transfer.outputs.mode == 'sources'
         run: |
           python videos/ferrari-f40-frenzy/finish.py out/segments out/narration/orus.wav \
             "$RUNNER_TEMP/f40-master-input/music.mp3" out/Yub-006-Ferrari-F40.mp4 \
@@ -125,6 +147,7 @@ jobs:
         with:
           episode: ferrari-f40-frenzy
           video: out/Yub-006-Ferrari-F40.mp4
+          expected_sha256: ${{ steps.transfer.outputs.sha256 }}
       - name: Remove the run-specific transfer branch
         if: always()
         run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$TRANSFER_BRANCH" >/dev/null || true
