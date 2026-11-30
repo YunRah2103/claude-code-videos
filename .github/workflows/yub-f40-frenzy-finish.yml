@@ -24,29 +24,29 @@ jobs:
       actions: read
     env:
       GH_TOKEN: ${{ github.token }}
-      TRANSFER_BRANCH: yub-artifact-transfer/f40-music-${{ github.run_id }}-${{ github.run_attempt }}
+      TRANSFER_BRANCH: yub-artifact-transfer/f40-master-input-${{ github.run_id }}-${{ github.run_attempt }}
       PICTURE_RUN: ${{ inputs.picture_run || '46431557005' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Advertise a one-use key for the supplied soundtrack
+      - name: Advertise a one-use key for the supplied music and revised inserts
         run: |
           umask 077
-          transfer="$RUNNER_TEMP/f40-music"
+          transfer="$RUNNER_TEMP/f40-master-input"
           mkdir "$transfer"
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$transfer/private.pem" 2>/dev/null
           openssl pkey -in "$transfer/private.pem" -pubout > "$transfer/public.pem"
           gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
             -f ref="refs/heads/$TRANSFER_BRANCH" -f sha="$GITHUB_SHA" >/dev/null
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/.github/f40-music.pub" \
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/.github/f40-master-input.pub" \
             -f message="Advertise the F40 audio transfer key for run $GITHUB_RUN_ID" \
             -f branch="$TRANSFER_BRANCH" \
             -f content="$(base64 -w0 "$transfer/public.pem")" >/dev/null
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
-      - name: Receive and verify the encrypted music excerpt
+      - name: Receive and verify the encrypted production inputs
         run: |
           python - <<'PY'
           import base64
@@ -57,14 +57,15 @@ jobs:
           import re
           import subprocess
           import time
+          import zipfile
 
-          root = Path(os.environ["RUNNER_TEMP"])/"f40-music"
+          root = Path(os.environ["RUNNER_TEMP"])/"f40-master-input"
           repo = "repos/"+os.environ["GITHUB_REPOSITORY"]
           branch = os.environ["TRANSFER_BRANCH"]
           key_id = hashlib.sha256((root/"public.pem").read_bytes()).hexdigest()
 
           for _ in range(120):
-              result = subprocess.run(["gh","api",f"{repo}/contents/.github/f40-music-receipt.json?ref={branch}",
+              result = subprocess.run(["gh","api",f"{repo}/contents/.github/f40-master-input-receipt.json?ref={branch}",
                                        "--jq",".content"],capture_output=True)
               if result.returncode == 0:
                   receipt = json.loads(base64.b64decode(result.stdout))
@@ -74,25 +75,34 @@ jobs:
                   raise SystemExit("Unable to read the audio transfer receipt.")
               time.sleep(10)
           else:
-              raise SystemExit("Timed out waiting for the supplied music.")
+              raise SystemExit("Timed out waiting for the production inputs.")
 
-          if not re.fullmatch(r"[0-9a-f]{40}",receipt["blob"]):
-              raise SystemExit("Invalid encrypted music reference.")
-          data = base64.b64decode(subprocess.check_output(
-              ["gh","api",f"{repo}/git/blobs/{receipt['blob']}","--jq",".content"]))
+          blobs = receipt["blobs"]
+          if not 1 <= len(blobs) <= 32 or not all(re.fullmatch(r"[0-9a-f]{40}", blob) for blob in blobs):
+              raise SystemExit("Invalid encrypted transfer references.")
+          data = b"".join(base64.b64decode(subprocess.check_output(
+              ["gh","api",f"{repo}/git/blobs/{blob}","--jq",".content"])) for blob in blobs)
           key = subprocess.check_output(
               ["openssl","pkeyutl","-decrypt","-inkey",str(root/"private.pem"),
                "-pkeyopt","rsa_padding_mode:oaep","-pkeyopt","rsa_oaep_md:sha256"],
               input=base64.b64decode(receipt["wrapped"]))
           if len(key) != 48:
               raise SystemExit("Invalid audio transfer key.")
-          music = subprocess.check_output(
+          payload = subprocess.check_output(
               ["openssl","enc","-d","-aes-256-ctr","-K",key[:32].hex(),"-iv",key[32:].hex()],
               input=data)
-          if hashlib.sha256(music).hexdigest() != receipt["sha256"]:
-              raise SystemExit("Supplied music failed SHA-256 verification.")
-          (root/"music.mp3").write_bytes(music)
+          if hashlib.sha256(payload).hexdigest() != receipt["sha256"]:
+              raise SystemExit("Supplied inputs failed SHA-256 verification.")
+          archive = root/"input.zip"
+          archive.write_bytes(payload)
+          names = {"music.mp3", "assembly-and-orders.mp4", "receipt.mp4"}
+          with zipfile.ZipFile(archive) as inputs:
+              if len(inputs.infolist()) != len(names) or set(inputs.namelist()) != names:
+                  raise SystemExit("Unexpected mastering input files.")
+              for name in names:
+                  (root/name).write_bytes(inputs.read(name))
           (root/"private.pem").unlink()
+          archive.unlink()
           PY
       - name: Install finishing dependencies
         run: |
@@ -109,7 +119,8 @@ jobs:
       - name: Finish picture and sound and verify the export
         run: |
           python videos/ferrari-f40-frenzy/finish.py out/segments out/narration/orus.wav \
-            "$RUNNER_TEMP/f40-music/music.mp3" out/Yub-006-Ferrari-F40.mp4
+            "$RUNNER_TEMP/f40-master-input/music.mp3" out/Yub-006-Ferrari-F40.mp4 \
+            --inserts "$RUNNER_TEMP/f40-master-input"
       - uses: ./.github/actions/yub-master
         with:
           episode: ferrari-f40-frenzy

@@ -12,6 +12,7 @@ from asset import append
 from assets.lighting.yub_cinematic import camera, colour_grade
 from assets.materials.yub_cinematic import area, box, grain, surface, quad, pipe, text, aim
 from assets.environments.coastal_road.stage import coast
+from assets.environments.period_motor_sales.stage import assembly_lane, dress_desk, pose_assembly, pose_desk
 
 FPS=30
 FRAMES=720
@@ -35,6 +36,7 @@ def configure(scene,args):
     scene.cycles.samples=args.samples
     scene.cycles.use_denoising=True
     scene.cycles.adaptive_threshold=.09
+    scene.cycles.adaptive_min_samples=2
     scene.cycles.max_bounces=6
     scene.render.resolution_x=1080
     scene.render.resolution_y=1920
@@ -109,7 +111,8 @@ def build(stage,args):
                 scene.collection.objects.link(inst)
                 inst.instance_type="COLLECTION";inst.instance_collection=col
                 inst.location=(x,y,0)
-        return scene,root
+        activity = assembly_lane(scene) if stage == "factory" else None
+        return scene, root, activity
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene=bpy.context.scene
     configure(scene,args)
@@ -119,11 +122,11 @@ def build(stage,args):
         area("F40 tracking key",(2,-3,4),(0,0,.5),2100,(1,.88,.75),5,3,110)
         area("F40 tracking rim",(-3,2,3),(0,0,.5),1700,(.65,.78,1),4,2,110)
         scene.view_settings.exposure=.2
-        return scene,col.objects["F40 | Placement"]
+        return scene, col.objects["F40 | Placement"], None
     font=bpy.data.fonts.load(str(args.font))
     office_set(font,stage)
-    scene.view_settings.exposure=-1.45
-    return scene,None
+    scene.view_settings.exposure=-1.65
+    return scene, None, dress_desk(scene)
 
 def main():
     p=argparse.ArgumentParser()
@@ -136,9 +139,10 @@ def main():
     p.add_argument("--start",type=int,default=1)
     p.add_argument("--end",type=int,default=FRAMES)
     p.add_argument("--preview",action="store_true")
+    p.add_argument("--step",type=int,default=1)
     args=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     args.out=args.out.resolve();args.cache=args.cache.resolve();args.out.mkdir(parents=True,exist_ok=True)
-    frames=PREVIEWS if args.preview else range(args.start,args.end+1)
+    frames=PREVIEWS if args.preview else range(args.start,args.end+1,args.step)
     stage0=None
     for frame in frames:
         index=max(i for i,s in enumerate(SHOTS) if frame>=s[0])
@@ -146,7 +150,7 @@ def main():
         end=SHOTS[index+1][0] if index+1<len(SHOTS) else FRAMES+1
         u=(frame-start)/(end-start)
         if stage!=stage0:
-            scene,root=build(stage,args)
+            scene, root, activity = build(stage,args)
             cam=camera("YUB 006 | camera",lens,7.1)
             scene.camera=cam
             stage0=stage
@@ -169,6 +173,10 @@ def main():
             body=scene.objects["F40 | Sprung body"]
             body.location.z=.008*math.sin(t*12)
             body.rotation_euler.x=.003*math.sin(t*9)
+        if stage == "factory":
+            pose_assembly(activity, frame)
+        elif stage in ("orders", "phone", "receipt"):
+            pose_desk(activity, stage, frame)
         cam.data.lens=lens
         target=pivot+Vector(focus)
         pose(cam,pivot+Vector(a).lerp(Vector(b),u),target,target)

@@ -2,6 +2,7 @@
 
 import argparse
 import importlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -96,7 +97,7 @@ def mix(voice_path, music_path, output):
         dest.writeframes((stereo * 32767).astype("<i2").tobytes())
 
 
-def finish(segments, voice, music, output):
+def finish(segments, voice, music, output, inserts=None):
     parts = sorted(segments.rglob("part-*.mp4"), key=lambda path: path.name)
     expected = [f"part-{start:04d}.mp4" for start in range(1, 720, 24)]
     if [part.name for part in parts] != expected:
@@ -118,8 +119,18 @@ def finish(segments, voice, music, output):
             "eq=brightness=-0.035:contrast=1.08:saturation=1.18:enable='gte(t,17)',"
             f"ass={captions}"
         )
-        ffmpeg("-f", "concat", "-safe", "0", "-i", concat, "-i", soundtrack,
-               "-map", "0:v:0", "-map", "1:a:0", "-vf", grade,
+        inputs = ["-f", "concat", "-safe", "0", "-i", concat, "-i", soundtrack]
+        picture = ["-map", "0:v:0", "-vf", grade]
+        if inserts:
+            inputs += ["-i", inserts / "assembly-and-orders.mp4", "-i", inserts / "receipt.mp4"]
+            picture = ["-filter_complex", (
+                "[2:v]setpts=PTS-STARTPTS+3/TB[assembly];"
+                "[3:v]setpts=PTS-STARTPTS+14/TB[receipt];"
+                "[0:v][assembly]overlay=eof_action=pass:enable='gte(t,3)*lt(t,12)'[middle];"
+                "[middle][receipt]overlay=eof_action=pass:enable='gte(t,14)*lt(t,17)',"
+                f"{grade}[video]"
+            ), "-map", "[video]"]
+        ffmpeg(*inputs, *picture, "-map", "1:a:0",
                "-frames:v", FRAMES, "-t", DURATION,
                "-c:v", "libx264", "-preset", "medium", "-crf", "17",
                "-pix_fmt", "yuv420p", "-color_primaries", "bt709",
@@ -127,11 +138,21 @@ def finish(segments, voice, music, output):
                "-af", "alimiter=limit=0.87:level=false:latency=true",
                "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", output)
         ffmpeg("-xerror", "-i", output, "-f", "null", "-")
+        probe = json.loads(subprocess.check_output([
+            "ffprobe", "-v", "error", "-show_streams", "-of", "json", str(output)
+        ]))
+        video, audio = probe["streams"]
+        if (video["codec_name"], video["width"], video["height"], video["avg_frame_rate"],
+                int(video["nb_frames"])) != ("h264", 1080, 1920, "30/1", FRAMES):
+            raise ValueError("The master does not match the approved picture format.")
+        if audio["codec_name"] != "aac" or audio["channels"] != 2:
+            raise ValueError("The master is missing the stereo AAC mix.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("segments", "voice", "music", "output"):
         parser.add_argument(argument, type=Path)
+    parser.add_argument("--inserts", type=Path)
     args = parser.parse_args()
-    finish(args.segments, args.voice, args.music, args.output)
+    finish(args.segments, args.voice, args.music, args.output, args.inserts)
