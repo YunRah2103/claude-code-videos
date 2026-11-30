@@ -1,0 +1,52 @@
+name: YUB 006 Ferrari F40 scene review
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub-f40-frenzy-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify original asset and install pinned renderer
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-open-sans libgl1 libxkbcommon0 libsm6 libxfixes3
+          mkdir -p out/asset-cache
+          binary=blender-4.3.2-linux-x64.tar.xz
+          curl -fsSL --retry 2 --max-time 160 "https://download.blender.org/release/Blender4.3/$binary" -o "out/$binary"
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 "out/$binary" | sha256sum -c -
+          tar -C out -xf "out/$binary"
+          (cd assets/vehicles/ferrari-f40 && sha256sum -c MASTER.sha256)
+          bash assets/materials/fetch-cinematic-textures.sh out/asset-cache warehouse
+          bash assets/materials/fetch-cinematic-textures.sh out/asset-cache road
+      - name: Render all ten preview camera poses
+        run: |
+          set -euo pipefail
+          out/blender-4.3.2-linux-x64/blender -b -t "$(nproc)" --python-exit-code 42 -P videos/ferrari-f40-frenzy/picture.py -- --cache out/asset-cache --out out/frames --preview --scale 50 --samples 16
+          test "$(find out/frames -name '*.png' | wc -l)" -eq 10
+      - name: Overlay actual hook and captions for review
+        run: |
+          set -euo pipefail
+          mkdir -p out/review
+          for f in out/frames/*.png; do
+            n="$(basename "$f" .png)"
+            t="$(python3 -c "print((int('$n')-1)/30)")"
+            python3 videos/ferrari-f40-frenzy/titles.py out/preview.ass "$t"
+            ffmpeg -v error -i "$f" -vf "ass=out/preview.ass" -frames:v 1 "out/review/$n.png"
+          done
+          (cd out/review && sha256sum *.png > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub-006-f40-scene-review
+          path: out/review
+          if-no-files-found: error
+          retention-days: 7

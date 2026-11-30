@@ -1,0 +1,37 @@
+{
+  "style": "Confident natural British automotive storyteller, Orus. Read the exact words continuously, begin immediately, no intro or ad-libs. Conversational energy with controlled dramatic emphasis. Slight pause after 'a million pounds', emphasis on '400', build momentum into the Mansell reveal, dry memorable downward inflection on 'stock market on wheels'. Speak F40 as F forty. No music or effects.",
+  "lines": [
+    {
+      "start": 0,
+      "end": 3.85,
+      "text": "In 1990, a Ferrari with no carpets sold for a million pounds.",
+      "alignment": "In nineteen ninety a Ferrari with no carpets sold for a million pounds."
+    },
+    {
+      "start": 3.95,
+      "end": 7.35,
+      "text": "Three years earlier, Ferrari planned to build just 400 F40s.",
+      "alignment": "Three years earlier Ferrari planned to build just four hundred F forties."
+    },
+    {
+      "start": 7.45,
+      "end": 8.5,
+      "text": "Demand went crazy."
+    },
+    {
+      "start": 8.65,
+      "end": 15.15,
+      "text": "Collectors started paying fortunes, and even Formula One driver Nigel Mansell sold his for a million."
+    },
+    {
+      "start": 15.35,
+      "end": 18.55,
+      "text": "Ferrari built a race car for the road."
+    },
+    {
+      "start": 18.75,
+      "end": 23.25,
+      "text": "The rich turned it into a stock market on wheels."
+    }
+  ]
+}
