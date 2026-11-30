@@ -229,6 +229,8 @@ def import_shell(path, palette, root, body):
 
 
 def build(path):
+    from lp400_finish import finish
+
     if source_hash(path) != SOURCE_SHA:
         raise ValueError("LP400 source checksum mismatch.")
 
@@ -248,6 +250,7 @@ def build(path):
     collection, _ = assemble(TITLE, lambda: materials(False), geometry)
     collection.asset_data.author = "Chrisaelus (daelus), exterior; YUB, cabin, powertrain and rig"
     collection.asset_data.description = "LP400 Periscopio, CC BY 4.0 exterior, source scale corrected and rerigged."
+    finish(collection)
     bpy.ops.file.pack_all()
 
 

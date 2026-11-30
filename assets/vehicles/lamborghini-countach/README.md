@@ -1,6 +1,19 @@
 # Lamborghini Countach LP400 Periscopio
 
-`lamborghini-countach.blend` contains the reusable yellow LP400 master with Chrisaelus's narrow-body exterior, new tobacco cockpit, a longitudinal four-litre V12 with six twin-choke Weber carburettors, and YUB materials and controls. The dashboard, powertrain and underbody include visual approximations. The suspension controls pose the hubs and sprung body.
+The reusable Giallo Fly LP400 master retains Chrisaelus's narrow-body Periscopio exterior, including the roof recess, side NACA ducts and period wheels. The final pass adds softer lacquer and glazing, ribbed signal lenses, convex sealed beams, fitted tobacco door trim and black engine-bay liners. The cockpit, V12 and underbody are visual approximations. The donor tyre textures retain later Goodyear Eagle F1 sidewall markings. The suspension is a pose rig.
+
+## Warehouse preview gallery
+
+![Lamborghini Countach LP400 front three-quarter view](previews/YUB-Countach-LP400-Front.png)
+
+![Lamborghini Countach LP400 rear three-quarter view](previews/YUB-Countach-LP400-Rear.png)
+
+[Side profile](previews/YUB-Countach-LP400-Side.png) ·
+[Tobacco interior](previews/YUB-Countach-LP400-Interior.png) ·
+[V12 engine bay](previews/YUB-Countach-LP400-Engine.png) ·
+[Scissor doors and pop-up lamps deployed](previews/YUB-Countach-LP400-Doors-Open.png)
+
+All six stills are 1920 × 1080, rendered with Blender 4.3.2 Cycles, up to 96 adaptive samples and OpenImageDenoise. The final pass uses the shared YUB customs warehouse with car-specific lighting and colour management. The geometry, stance, cockpit and engine finish were checked against [RM Sotheby's photographs of chassis 1120062](https://rmsothebys.com/auctions/ve17/lots/r149-1975-lamborghini-countach-lp400-periscopio-by-bertone/) and the stills were reviewed alongside YUB's approved Porsche 959 warehouse preview.
 
 ## Import and animate
 
@@ -18,13 +31,13 @@ Use **Lamborghini Countach LP400 \| Placement** to place the whole asset and **L
 
 ## Licence, credit and dependencies
 
-Exterior adapted from [Lamborghini Countach LP400](https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2) by **Chrisaelus (daelus)**, under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Credit Chrisaelus, link to the source and licence, and indicate modifications when sharing the adapted asset. YUB changes include metre-scale normalization, separating moving panels, rebuilding the cockpit and V12, assigning new materials and adding the rig. The CC BY 4.0 attribution covers the adapted donor material. The original additions were authored for YUB. Vehicle names and marks identify the depicted vehicle.
+Exterior adapted from [Lamborghini Countach LP400](https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2) by **Chrisaelus (daelus)**, under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Credit Chrisaelus, link to the source and licence, and indicate modifications when sharing the adapted asset. YUB changes include metre-scale normalization, separating moving panels, rebuilding the cockpit and V12, assigning new materials, refitting the door-side intake liners and adding the rig. The CC BY 4.0 attribution covers the adapted donor material. The original additions were authored for YUB. Vehicle names and marks identify the depicted vehicle.
 
 The shipped master packs its image dependencies and requires no additional downloads. The rebuild uses the [Objaverse mirror of the exact source](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-028/cef185a8cd654827b5831f8cbff04ae2.glb). Reference material includes [RM Sotheby's Periscopio photography](https://rmsothebys.com/auctions/pa25/lots/r0025-1975-lamborghini-countach-lp400-periscopio-by-bertone/) and [LP400 dimensions and specifications](https://www.lambocars.com/countach-lp400-specs-performance/). Render dependencies are the shared repository warehouse, its [Poly Haven CC0 concrete maps](https://polyhaven.com/a/concrete_floor_worn_001) and Open Sans under Apache 2.0. The paired render additionally requires a private McLaren master built from the user-provided Wire Wheels Club source under its [separate licence](https://wirewheelsclub.com/license/).
 
 ## Verify and rebuild
 
-Run checksum verification from the folder containing `MASTER.sha256` and the shipped master. A rebuild can serialize differently from the shipped master.
+Run checksum verification from the folder containing `MASTER.sha256` and the shipped master. The delivered file was refined in place from commit `6bd32b5`. The donor-source rebuild applies the same finish, and its serialized checksum can differ.
 
 ```sh
 sha256sum -c MASTER.sha256
@@ -41,7 +54,8 @@ blender -b --python-exit-code 42 -P "$lp400/lp400_master.py" -- \
   out/lp400/source.glb out/lp400/lamborghini-countach.blend
 bash assets/materials/fetch-cinematic-textures.sh out/asset-cache warehouse
 blender -b --python-exit-code 42 -P "$lp400/lp400_showcase.py" -- \
-  out/lp400/lamborghini-countach.blend out/asset-cache out/lp400/stills
+  out/lp400/lamborghini-countach.blend out/asset-cache out/lp400/stills \
+  --width 1920 --samples 96
 blender -b --python-exit-code 42 -P "$lp400/lp400_showcase.py" -- \
   out/lp400/lamborghini-countach.blend out/asset-cache out/lp400/frames \
   --mclaren out/mclaren-f1-private.blend --width 960 --samples 5 --fps 10
