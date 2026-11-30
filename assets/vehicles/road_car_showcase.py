@@ -77,23 +77,29 @@ def pose(view, eye, target, focus):
 
 
 def stills(args, scene):
-    collection, _ = load(args.mode)
+    collection, root = load(args.mode)
     countach = args.mode == "lamborghini-countach"
-    door = collection.objects["Left | door hinge" if countach else "Right | door hinge"]
+    has_driver = countach and "door_L" in root
+    door = None if has_driver else collection.objects["Left | door hinge" if countach else "Right | door hinge"]
     cabin_fill = None
     for name in args.shot or SHOTS:
         eye, target, focus, lens = SHOTS[name]
         if name == "Interior":
             if countach:
                 eye, target, focus = (1.33, .62, 1.03), (-.11, -.27, .596), (.35, -.29, .65)
-                door.rotation_euler = (math.radians(73), 0, .10)
+                if not has_driver:
+                    door.rotation_euler = (math.radians(73), 0, .10)
             else:
                 door.rotation_euler = (math.radians(74), -.29, -.15)
             cabin_fill = area("Cabin bounced light", eye, target, 19, (1, .91, .82), .82, .54)
         else:
-            door.rotation_euler = (0, 0, 0)
+            if door is not None:
+                door.rotation_euler = (0, 0, 0)
             if cabin_fill is not None:
                 cabin_fill.hide_render = True
+        if has_driver:
+            root["door_L"] = float(name == "Interior")
+            root.update_tag()
         view = camera(name, lens, 9 if name == "Interior" else 7.1)
         pose(view, eye, target, focus)
         scene.camera = view
@@ -116,8 +122,12 @@ def motion(args, scene):
         t = (frame - 1) / (scene.frame_end - 1)
         ease = t * t * (3 - 2 * t)
         lamp = max(0, min(1, (ease - .28) / .40))
-        for side in ("Left", "Right"):
-            countach_set.objects[side + " | headlamp X"].rotation_euler.x = math.radians(-41 * lamp)
+        if "lamps" in countach:
+            countach["lamps"] = lamp
+            countach.update_tag()
+        else:
+            for side in ("Left", "Right"):
+                countach_set.objects[side + " | headlamp X"].rotation_euler.x = math.radians(-41 * lamp)
         pose(view, (-2.42 + 4.14 * ease, -7.85 + .30 * ease, 1.39 - .25 * ease),
              (-.17, -.15, .53), (-.14, -.66, .57))
         scene.render.filepath = str(args.output / f"{frame:04}.png")

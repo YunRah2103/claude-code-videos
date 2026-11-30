@@ -1,50 +1,53 @@
-# Lamborghini Countach LP400
+# Lamborghini Countach LP400 Periscopio
 
-`lamborghini-countach.blend` is an original, reusable YUB Blender vehicle study. Yellow narrow-body LP400 Periscopio with a wingless tail, side NACA ducts, scissor doors, pop-up headlamps and a longitudinal V12 bay.
-The revised wedge uses the [1974 LP400 side reference](https://findblueprints.com/catalog/cars/lamborghini/lamborghini-countach-l-p400-coupe-1974) and dimensions in the sources below. It adds separate bonnet lamps, fitted NACA mouths, rear cooling boxes and period-style wheels. The wheels include brake discs and fixed calipers. The dashboard, mechanical assemblies and underbody are visual approximations.
+`lamborghini-countach.blend` contains the reusable yellow LP400 master with Chrisaelus's narrow-body exterior, new tobacco cockpit, a longitudinal four-litre V12 with six twin-choke Weber carburettors, and YUB materials and controls. The dashboard, powertrain and underbody include visual approximations. The suspension controls pose the hubs and sprung body.
 
-## Import and controls
+## Import and animate
 
-Use Blender 4.3.2 or newer. Choose **File → Append**, open `lamborghini-countach.blend`, enter **Collection**, and select **Lamborghini Countach LP400 | YUB Master**. The collection is marked for the Asset Browser and uses metres, with its nose facing −Y, ground at Z = 0 and a 2.450 m wheelbase.
+Use Blender 4.3.2 or newer. Open the master directly, or choose **File → Append**, open the file, enter **Collection**, and select **Lamborghini Countach LP400 | YUB Master**. The marked asset collection uses metres. The nose faces −Y, the ground is at Z = 0 and the wheelbase is 2.450 m.
 
-| Control | Use |
+Use the placement object's custom properties to keyframe the following poses. Each property runs from 0 (closed) to 1 (open).
+
+| Property | Function |
 | --- | --- |
-| `Lamborghini Countach LP400 \| Placement` | Move or yaw the complete assembly. |
-| `Lamborghini Countach LP400 \| Sprung body` | Pose pitch, roll and heave independently of the wheels. |
-| `FL/FR/RL/RR \| suspension Z` | Move each hub vertically in local metres. |
-| `FL/FR \| steer Z` | Turn each front wheel around its local vertical axis. |
-| `FL/FR/RL/RR \| wheel roll X` | Spin the wheel in local X. Positive X rolls toward −Y. |
-| `Left/Right \| door hinge` | Rotate the chosen door around local X by about +73°. |
-| `Left/Right \| headlamp X` | Rotate each headlamp from 0° to −41° on local X. |
-| `Engine cover \| hinge X` | Rotate local X to expose the engine bay. |
+| `door_L`, `door_R` | Raise each scissor door independently. |
+| `lamps` | Raise both pop-up sealed beams. |
+| `engine_cover` | Lift the hinged deck to reveal the V12. |
 
-Suspension controls provide poseable hub travel. The door and lamp pivots are intended for cinematic posing and animation.
+Use **Lamborghini Countach LP400 \| Placement** to place the whole asset and **Lamborghini Countach LP400 \| Sprung body** to pose ride height, pitch and roll. The **LP400 \| FL/FR/RL/RR suspension Z** objects move individual hubs vertically. **FL/FR steer Z** turns the front hubs and calipers. **FL/FR/RL/RR roll X** spins the wheels and rotors independently of the calipers.
 
-## Rights, attribution and dependencies
+## Licence, credit and dependencies
 
-The geometry, procedural materials and pose controls are original YUB project work. YUB may use and modify this asset in its productions. The master has no third-party mesh or texture dependencies. Vehicle names and marks identify the depicted vehicles. Reference photos were used for visual study and are absent from the master.
+Exterior adapted from [Lamborghini Countach LP400](https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2) by **Chrisaelus (daelus)**, under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Credit Chrisaelus, link to the source and licence, and indicate modifications when sharing the adapted asset. YUB changes include metre-scale normalization, separating moving panels, rebuilding the cockpit and V12, assigning new materials and adding the rig. The CC BY 4.0 attribution covers the adapted donor material. The original additions were authored for YUB. Vehicle names and marks identify the depicted vehicle.
 
-Visual references include [LP400 dimensions and technical specifications](https://www.lambocars.com/countach-lp400-specs-performance/) and [1975 Periscopio reference photography](https://silodrome.com/lamborghini-countach-lp400-periscopio/).
+The shipped master packs its image dependencies and requires no additional downloads. The rebuild uses the [Objaverse mirror of the exact source](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-028/cef185a8cd654827b5831f8cbff04ae2.glb). Reference material includes [RM Sotheby's Periscopio photography](https://rmsothebys.com/auctions/pa25/lots/r0025-1975-lamborghini-countach-lp400-periscopio-by-bertone/) and [LP400 dimensions and specifications](https://www.lambocars.com/countach-lp400-specs-performance/). Render dependencies are the shared repository warehouse, its [Poly Haven CC0 concrete maps](https://polyhaven.com/a/concrete_floor_worn_001) and Open Sans under Apache 2.0. The paired render additionally requires a private McLaren master built from the user-provided Wire Wheels Club source under its [separate licence](https://wirewheelsclub.com/license/).
 
-The downloadable [c_m_p LP400](https://sketchfab.com/3d-models/lp400-342616b0ab1f4649a0afa032c63b8cf9) was excluded because its description prohibits commercial use and identifies its engine as an approximation. No donor geometry was imported.
+## Verify and rebuild
 
-The build uses Blender and the repository's shared YUB surface helpers and pose utilities. The warehouse renders use the existing Poly Haven CC0 concrete maps and Open Sans under Apache 2.0. The master opens independently of the build and render scripts.
-
-## Verify, rebuild and render
-
-Run these commands from the repository root.
+Run checksum verification from the folder containing `MASTER.sha256` and the shipped master. A rebuild can serialize differently from the shipped master.
 
 ```sh
-mkdir -p out
-(cd assets/vehicles/lamborghini-countach && sha256sum -c MASTER.sha256)
-blender -b --python-exit-code 42 -P assets/vehicles/lamborghini-countach/asset.py -- out/lamborghini-countach.blend
-bash assets/materials/fetch-cinematic-textures.sh out/asset-cache warehouse
-blender -b --python-exit-code 42 -P assets/vehicles/road_car_showcase.py -- \
-  lamborghini-countach out/asset-cache out/road-car-stills
-blender -b --python-exit-code 42 -P assets/vehicles/road_car_showcase.py -- \
-  motion out/asset-cache out/road-car-frames --width 864 --samples 8
-ffmpeg -framerate 24 -i out/road-car-frames/%04d.png -frames:v 120 \
-  -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart out/YUB-F1-and-LP400.mp4
+sha256sum -c MASTER.sha256
 ```
 
-Use a Cycles build with OpenImageDenoise when rendering. A rebuilt Blender file can serialize differently from the checked-in master.
+Run the rebuild from the repository root.
+
+```sh
+lp400=assets/vehicles/lamborghini-countach
+mkdir -p out/lp400
+curl -fL https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-028/cef185a8cd654827b5831f8cbff04ae2.glb -o out/lp400/source.glb
+(cd out/lp400 && sha256sum -c ../../"$lp400"/SOURCE.sha256)
+blender -b --python-exit-code 42 -P "$lp400/lp400_master.py" -- \
+  out/lp400/source.glb out/lp400/lamborghini-countach.blend
+bash assets/materials/fetch-cinematic-textures.sh out/asset-cache warehouse
+blender -b --python-exit-code 42 -P "$lp400/lp400_showcase.py" -- \
+  out/lp400/lamborghini-countach.blend out/asset-cache out/lp400/stills
+blender -b --python-exit-code 42 -P "$lp400/lp400_showcase.py" -- \
+  out/lp400/lamborghini-countach.blend out/asset-cache out/lp400/frames \
+  --mclaren out/mclaren-f1-private.blend --width 960 --samples 7 --fps 12
+ffmpeg -framerate 12 -i out/lp400/frames/%04d.png \
+  -vf 'tpad=stop_mode=clone:stop_duration=0.30,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir' \
+  -frames:v 120 -an -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart out/YUB-Countach-and-McLaren-F1.mp4
+```
+
+Use a Cycles build with OpenImageDenoise. The historical procedural study can be rebuilt with `asset.py`. To render the production master with the shared warehouse, use `lp400_showcase.py`.
