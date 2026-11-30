@@ -11,3 +11,20 @@ Each mastering run accepts the production inputs through a one-use encrypted tra
 The presenter edition uses the [permanent YUB presenter](../../assets/characters/yub-presenter/README.md) for seven new Cycles pickups. He walks into the same warehouse as the price reveal, leans into the side window, points along the factory lane, lifts the allocation sheet, answers the sales phone, reacts to Mansell's reported sale, and steps clear as the F40 pulls away. The master keeps the checked Gemini Orus soundtrack, music and effects byte-for-byte and retains the original road sequence for the final line.
 
 The presenter workflow renders the pickups in parallel. The edit checks the SHA-256 of the pinned picture revision, replaces the seven matching frame ranges, and validates the 666-frame portrait export and unchanged AAC packets. The existing YUB mastering action packages the MP4 and `production.json` and verifies the download without calling Zernio publishing.
+
+## Rev A
+
+The source is the reusable `assets/characters/yub-presenter/yub-presenter.blend`
+collection, adapted from the Phantom Syntopia 3D host and the Main Guy wardrobe.
+Rev A applies a continuous lower-jaw deformation, lip shapes, gaze and eyelid
+controls to this collection at shot load. The shot loader also lifts the lowest
+fringe tips away from the glasses and softens reflections on the hair. It uses
+the existing wrist targets for the cabin, paperwork and telephone action.
+The Ferrari geometry and materials come from the checksum-pinned F40 master.
+
+`reva_sound.py` takes the cached Gemini Orus WAV, aligns the phones, tightens the
+pauses and applies the same 0.96 tempo to the voice and lip timing. `reva_picture.py`
+renders the updated blocking and the moving car inserts using those facial cues.
+`reva_edit.py` assembles 753 frames, mixes the supplied music over the existing
+effects and fades the music over the final two seconds. The Rev A workflow uses
+the standard YUB master-packaging and archive verification action.
