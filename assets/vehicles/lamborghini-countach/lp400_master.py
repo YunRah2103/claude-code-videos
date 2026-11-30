@@ -129,8 +129,10 @@ def assign(obj, palette):
         material = palette["glass"]
     elif "Lamborghini_Logo" in name:
         material = original
-    elif "Tire Rubber" in name or name.startswith("Wheel"):
-        material = palette["rubber"]
+    elif name.startswith("Wheel") and original:
+        material = original
+        shader = material.node_tree.nodes.get("Principled BSDF")
+        shader.inputs["Roughness"].default_value = .68
     elif "Rims" in name:
         material = palette["alloy"]
     elif "Mirror" in name or "reflector" in name or "Metal" in name:
@@ -211,11 +213,11 @@ def import_shell(path, palette, root, body):
     for obj in empties:
         bpy.data.objects.remove(obj, do_unlink=True)
     for corner, (p, steer, sign) in numeric.items():
-        disc = pipe(f"{corner} | ventilated rotor", (p.x + sign * .012,p.y,p.z),
-                    (p.x + sign * .036,p.y,p.z), .157, palette["alloy"], vertices=64)
+        disc = pipe(f"{corner} | ventilated rotor", (p.x - sign * .072,p.y,p.z),
+                    (p.x - sign * .048,p.y,p.z), .157, palette["alloy"], vertices=64)
         bpy.context.view_layer.update()
         keep_transform(disc, hinges["wheel_" + corner])
-        pad = box(f"{corner} | fixed caliper", (p.x + sign * .043,p.y+.138,p.z+.045),
+        pad = box(f"{corner} | fixed caliper", (p.x - sign * .052,p.y+.138,p.z+.045),
                   (.058,.064,.102), palette["trim"], .012)
         bpy.context.view_layer.update()
         keep_transform(pad, steer)

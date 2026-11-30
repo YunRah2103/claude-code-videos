@@ -44,8 +44,8 @@ blender -b --python-exit-code 42 -P "$lp400/lp400_showcase.py" -- \
   out/lp400/lamborghini-countach.blend out/asset-cache out/lp400/stills
 blender -b --python-exit-code 42 -P "$lp400/lp400_showcase.py" -- \
   out/lp400/lamborghini-countach.blend out/asset-cache out/lp400/frames \
-  --mclaren out/mclaren-f1-private.blend --width 960 --samples 7 --fps 12
-ffmpeg -framerate 12 -i out/lp400/frames/%04d.png \
+  --mclaren out/mclaren-f1-private.blend --width 960 --samples 5 --fps 10
+ffmpeg -framerate 10 -i out/lp400/frames/%04d.png \
   -vf 'tpad=stop_mode=clone:stop_duration=0.30,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir' \
   -frames:v 120 -an -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart out/YUB-Countach-and-McLaren-F1.mp4
 ```
