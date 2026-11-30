@@ -1,0 +1,11 @@
+{
+  "style": "Orus, conversational British automotive storyteller. Read the script exactly in one continuous take. Start immediately. Crisp but unhurried and personal, with a little disbelief in the hook. Let each sentence breathe without long theatrical pauses. Speak F40 as F forty. No ad-libs, effects or music.",
+  "lines": [
+    {"start": 0.06, "end": 3.65, "text": "A Ferrari with no carpets sold for a million pounds."},
+    {"start": 3.85, "end": 8.45, "text": "Ferrari launched the F40 in 1987 and originally planned around 400.", "alignment": "Ferrari launched the F forty in nineteen eighty seven and originally planned around four hundred."},
+    {"start": 8.75, "end": 10.1, "text": "Then demand went crazy."},
+    {"start": 10.35, "end": 16.9, "text": "Collectors started paying insane money, and Nigel Mansell’s F40 reportedly sold for a million in 1990.", "alignment": "Collectors started paying insane money and Nigel man sells F forty reportedly sold for a million in nineteen ninety."},
+    {"start": 17.2, "end": 19.65, "text": "Ferrari built a race car for the road."},
+    {"start": 19.9, "end": 23.55, "text": "The rich turned it into a stock market on wheels."}
+  ]
+}
