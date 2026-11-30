@@ -17,16 +17,16 @@ FPS=30
 FRAMES=720
 # frame, stage, start/end camera position, focus, lens
 SHOTS=[
- (1,"hero",(3.9,-6.4,1.25),(3.45,-5.8,1.02),(0,-.23,.55),34),
+ (1,"hero",(3.15,-5.15,1.10),(2.9,-4.9,.95),(0,-.23,.55),52),
  (37,"cabin",(1.55,-.21,1.23),(1.43,-.31,1.13),(.20,-.27,.66),47),
- (91,"factory",(3.6,-6.7,2.3),(2.9,-5.8,2.04),(0,2.2,.57),28),
- (151,"factory",(3.3,5.8,1.75),(2.8,5.2,1.47),(.2,3.0,.65),30),
+ (91,"factory",(3.5,-6.2,2.1),(2.9,-5.8,2.04),(0,1.0,.57),42),
+ (151,"factory",(3.3,6.0,2.1),(2.9,5.7,1.95),(.2,2.0,.65),35),
  (211,"orders",(.22,-.54,1.68),(.19,-.40,1.50),(.03,.0,.97),48),
  (271,"phone",(.64,-.48,1.52),(.53,-.37,1.45),(.50,.10,1.0),54),
- (361,"sale",(-3.8,5.9,1.5),(-3.0,5.2,1.27),(0,.28,.61),35),
+ (361,"sale",(-3.3,5.3,1.3),(-3.0,5.0,1.15),(0,.28,.61),49),
  (421,"receipt",(.17,-.54,1.64),(.12,-.39,1.50),(0,0,.98),50),
- (511,"road",(3.2,-6.5,1.0),(3.5,-5.75,.85),(0,-.3,.55),32),
- (601,"road",(-3.6,6.2,1.2),(-3.15,5.6,1.0),(0,.24,.60),34),
+ (511,"road",(2.15,-5.6,1.05),(2.6,-5.2,.92),(0,-.3,.55),47),
+ (601,"road",(-2.3,5.6,1.2),(-2.6,5.2,1.0),(0,.24,.60),47),
 ]
 PREVIEWS=[1,48,110,169,223,293,374,437,535,640]
 
@@ -116,11 +116,13 @@ def build(stage,args):
     if stage=="road":
         coast(args.cache)
         col=append(args.master)
-        scene.view_settings.exposure=-.65
+        area("F40 tracking key",(2,-3,4),(0,0,.5),2100,(1,.88,.75),5,3,110)
+        area("F40 tracking rim",(-3,2,3),(0,0,.5),1700,(.65,.78,1),4,2,110)
+        scene.view_settings.exposure=.2
         return scene,col.objects["F40 | Placement"]
     font=bpy.data.fonts.load(str(args.font))
     office_set(font,stage)
-    scene.view_settings.exposure=-.3
+    scene.view_settings.exposure=-1.45
     return scene,None
 
 def main():
@@ -152,7 +154,12 @@ def main():
         if stage=="road":
             t=(frame-511)/FPS
             speed=12.0
-            root.location=(1.6,-25-speed*t,0)
+            root.location=(0,-25-speed*t,0)
+            root["headlamp_L"]=1.0; root["headlamp_R"]=1.0; root.update_tag()
+            for name,offset in (("F40 tracking key",(2,-3,4)),("F40 tracking rim",(-3,2,3))):
+                lamp=scene.objects[name]
+                lamp.location=root.location+Vector(offset)
+                aim(lamp,root.location+Vector((0,0,.5)))
             pivot=root.location.copy()
             for corner in ("FL","FR","RL","RR"):
                 roll=scene.objects[f"F40 | {corner} roll X"]
