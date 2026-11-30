@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shot: [entrance, interior, factory, orders, price, departure]
+        shot: [entrance, interior, factory, orders, phone, price, departure]
     env:
       SHOT: ${{ matrix.shot }}
     steps:
@@ -44,7 +44,7 @@ jobs:
           tar -C out -xf "out/$binary"
           (cd assets/vehicles/ferrari-f40 && sha256sum -c MASTER.sha256)
           (cd assets/characters/yub-presenter && sha256sum -c MASTER.sha256)
-          if [[ "$SHOT" != orders && "$SHOT" != price ]]; then
+          if [[ "$SHOT" != orders && "$SHOT" != price && "$SHOT" != phone ]]; then
             bash assets/materials/fetch-cinematic-textures.sh out/cache warehouse
           fi
       - name: Render the presenter pickup

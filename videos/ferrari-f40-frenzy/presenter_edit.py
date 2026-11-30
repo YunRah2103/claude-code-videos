@@ -8,7 +8,7 @@ import tempfile
 from revision import FPS, FRAMES, STYLES, clock, concat, digest, ffmpeg, title_events
 
 SOURCE = "dd3289684153fe60f07cfd28c7d65c47725320ae6b69f8920f982ed5cd62fde6"
-CUTS = ((0,36),(36,68),(90,136),(210,270),(420,472),(510,552))
+CUTS = ((0,36),(36,68),(90,136),(210,270),(300,360),(420,472),(510,552))
 
 
 def captions(path, first, end):

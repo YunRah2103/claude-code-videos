@@ -17,6 +17,7 @@ PICKUPS = {
     "interior": (36,68,"cabin"),
     "factory": (90,136,"factory"),
     "orders": (210,270,"orders"),
+    "phone": (300,360,"phone"),
     "price": (420,472,"receipt"),
     "departure": (510,552,"hero"),
 }
@@ -33,6 +34,46 @@ def page(scene, label, amount, font):
         rule = box("Printed form line", (0,y,.001),(.18,.0009,.0002),ink)
         rule.parent = board
     return board
+
+
+def phone_cord(scene):
+    data = bpy.data.curves.new("Sales | moving telephone cord","CURVE")
+    data.dimensions = "3D"
+    data.bevel_depth = .0033
+    data.bevel_resolution = 3
+    data.materials.append(scene.objects["Sales | handset"].data.materials[0])
+    spline = data.splines.new("POLY")
+    spline.points.add(63)
+    cord = bpy.data.objects.new(data.name,data)
+    scene.collection.objects.link(cord)
+    for obj in scene.objects:
+        if obj.name.startswith("Sales | coiled telephone cord"):
+            obj.hide_render = True
+    return spline
+
+
+def answer_phone(scene,controls,t,u,cord):
+    location = Vector((.32,.60,0))
+    handset = scene.objects["Sales | handset"]
+    base = Vector((.51,.145,1.09))
+    lift = ease((u-.31)*1.7)
+    grip = ease(u*4.0)
+    palm = base.lerp(Vector((.45,.52,1.53)),lift)
+    hand_target = palm-location+Vector((0,.018,.03))
+    resting = Vector((.29,-.12,.93))
+    act(controls,t,location,gesture="React in disbelief",intensity=.29*lift,
+        gaze=.33*lift,down=.21*(1-lift),targets=(None,resting.lerp(hand_target,grip)))
+    handset.location = palm
+    handset.rotation_euler = Euler((.17*lift,-1.28*lift,.25*lift))
+    start = Vector((.66,.102,1.044))
+    tip = handset.location + handset.rotation_euler.to_matrix() @ Vector((.126,0,0))
+    for i,point in enumerate(cord.points):
+        a = i/(len(cord.points)-1)
+        coil = .013*math.sin(math.pi*a)**.4
+        phase = math.tau*a*8
+        coord = start.lerp(tip,a) + Vector((coil*math.cos(phase),
+                  -.095*math.sin(math.pi*a)+coil*math.sin(phase),-.048*lift*math.sin(math.pi*a)))
+        point.co = (*coord,1)
 
 
 def drive(scene,root,distance,time):
@@ -73,6 +114,11 @@ def place(shot, scene, root, controls, cam, first, end, frame, paper, activity):
         eye=(3.5-.25*u,-4.22+.72*u,1.70)
         target=(.76,.18-.36*u,.96)
         lens=38
+    elif shot=="phone":
+        answer_phone(scene,controls,t,u,paper)
+        eye=(1.32-.16*u,-1.33+.13*u,1.47+.06*u)
+        target=(.40,.23,1.22+.11*ease(u))
+        lens=48
     elif shot in ("orders","price"):
         if shot=="orders":
             act(controls,t,(0,.68,0),yaw=-.10,gesture="Hold document",
@@ -125,10 +171,13 @@ def render(args):
         cam=camera("YUB presenter | "+shot,40,10)
         scene.camera=cam
         controls=append()
-        if shot in ("orders","price"):
-            paper=page(scene,"F40 / ALLOCATION" if shot=="orders" else "1990 / REPORTED SALE",
-                       "WAITING LIST" if shot=="orders" else "£1,000,000",
-                       bpy.data.fonts.load(str(args.font),check_existing=True))
+        if shot in ("orders","phone","price"):
+            if shot=="phone":
+                paper=phone_cord(scene)
+            else:
+                paper=page(scene,"F40 / ALLOCATION" if shot=="orders" else "1990 / REPORTED SALE",
+                           "WAITING LIST" if shot=="orders" else "£1,000,000",
+                           bpy.data.fonts.load(str(args.font),check_existing=True))
             for obj in scene.objects:
                 if obj.name.startswith(("Sales | document","Sales | figure","Sales | reconstruction","Sales | form rule")):
                     obj.hide_render=True
