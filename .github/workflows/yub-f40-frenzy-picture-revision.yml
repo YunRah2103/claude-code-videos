@@ -1,0 +1,50 @@
+name: YUB 006 Ferrari F40 picture revision
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - '.github/workflows/yub-f40-frenzy-picture-revision.yml'
+      - 'videos/ferrari-f40-frenzy/revision.py'
+      - 'videos/ferrari-f40-frenzy/revision_inserts.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  revise:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103' && github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install editing dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg blender fonts-open-sans fonts-liberation
+      - name: Recover the clean Blender segments and the verified soundtrack
+        run: |
+          gh run download 46431557005 --pattern 'yub006-part-*' --dir out/native
+          gh run download 46436028912 --name yub-master-ferrari-f40-frenzy-1 --dir out/sound
+      - name: Render the three period desk inserts
+        run: |
+          blender -b -t 5 --python-exit-code 42 \
+            -P videos/ferrari-f40-frenzy/revision_inserts.py -- out/stills
+      - name: Edit, grade and check the existing picture and sound
+        id: revise
+        run: |
+          final=out/Yub-006-Ferrari-F40.mp4
+          python3 videos/ferrari-f40-frenzy/revision.py out/native out/stills \
+            "out/sound/Yub-006-Ferrari-F40.mp4" "$final"
+          sha256=$(sha256sum "$final")
+          echo "sha256=${sha256%% *}" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: ferrari-f40-frenzy
+          video: out/Yub-006-Ferrari-F40.mp4
+          expected_sha256: ${{ steps.revise.outputs.sha256 }}
