@@ -1,6 +1,8 @@
 """Fetch public author sources with pinned byte verification, without redistributing meshes."""
 import argparse
 import hashlib
+import gzip
+import zlib
 from html import unescape
 from pathlib import Path
 import re
@@ -36,10 +38,20 @@ def main():
     args.out.mkdir(parents=True,exist_ok=True)
     model=args.out/'013_94_mclaren_f1_wwc.zip'
     if not model.exists() or hashlib.sha256(model.read_bytes()).hexdigest()!=MODEL_SHA:
-        with get(PAGE) as response:html=response.read().decode('utf-8')
-        links=re.findall(r'href=[\"\'](https://download[^\"\']+)[\"\']',html)
-        if not links:raise ValueError('The author download page did not expose a model download')
-        download(unescape(links[0]),model,MODEL_SHA)
+        with get(PAGE) as response:
+            body=response.read()
+            encoding=response.headers.get('Content-Encoding','')
+        if hashlib.sha256(body).hexdigest()==MODEL_SHA:
+            model.write_bytes(body)
+        else:
+            if encoding=='gzip' or body[:2]==b'\x1f\x8b':
+                body=gzip.decompress(body)
+            elif encoding=='deflate':
+                body=zlib.decompress(body)
+            html=body.decode('utf-8')
+            links=re.findall(r'href=[\"\'](https://download[^\"\']+)[\"\']',html)
+            if not links:raise ValueError('The author download page did not expose a model download')
+            download(unescape(links[0]),model,MODEL_SHA)
     download('https://tevy.dev/models/pit-crew/v1/lod0.glb',args.out/'pit-crew.glb',CREW_SHA)
     print('Verified public McLaren and crew sources')
 

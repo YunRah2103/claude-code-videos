@@ -202,7 +202,7 @@ def build(args,kind,start=0):
         bg.inputs[1].default_value=.24
         driver,anchor=crew(args.crew,'Helmeted central driver',(0,.35,0),root,True)
         rigs=[driver]
-        cabin=area('Driver cabin fill',(0,-.4,1.4),(0,.25,.75),12,(.9,.95,1),.6,.4)
+        cabin=area('Driver cabin fill',(0,-.4,1.4),(0,.25,.75),55,(.9,.95,1),.6,.4)
         cabin.parent=root
     view=camera('XP5 '+kind,40,6.3)
     view.data.dof.use_dof=False
@@ -252,6 +252,10 @@ def animate(args,kind,start,stop):
             eye=(3,-9,.55)
             target=(0,y,.65)
             lens=32
+            if args.opening_variant==2:
+                eye=(2.6,y-4.6,.55)
+            elif args.opening_variant==3:
+                eye=(-2.8,y+5.2,.85)
         elif kind in ('limiter','rpm'):
             rpm=7000+min(max(local/(stop-start)*FPS,0),1)*(500 if kind=='limiter' else 1300)
             needle.rotation_euler.z=math.radians(225-rpm/1000*30)
@@ -268,9 +272,9 @@ def animate(args,kind,start,stop):
             target=(2.85,.85,1.05)
             lens=37
         elif kind in ('driver','shift'):
-            eye=(.48,y-.6,1.03)
-            target=(0,y+.25,.98)
-            lens=28
+            eye=(.34,y-.02,.96)
+            target=(0,y+.35,.96)
+            lens=36
         elif kind=='wheel':
             eye=(1.65,y-1.75,.42)
             target=(.8,y-1.15,.33)
@@ -317,6 +321,7 @@ def main():
     parser.add_argument('--master',type=Path,default=Path('out/mclaren-f1-private.blend'))
     parser.add_argument('--crew',type=Path,default=Path('out/characters/pit-crew-textured.glb'))
     parser.add_argument('--shot',type=int,required=True)
+    parser.add_argument('--opening-variant',type=int,choices=[1,2,3],default=1)
     parser.add_argument('--first',type=int)
     parser.add_argument('--last',type=int)
     parser.add_argument('--width',type=int,default=1080)

@@ -54,7 +54,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         (0,1.9,'McLaren built a car so fast,'),(1.9,3.15,'its own engine limiter'),(3.15,4.71,'held it back.'),
         (4.9,6.15,'So in 1998,'),(6.15,7.69,'they raised the limit.'),
         (7.82,9.65,'Andy Wallace pushed its V12'),(9.65,12.8,'to 8,300 RPM.'),
-        (15.87,17.45,'A new world record.'),(17.62,19.8,"And it didn't need a single turbo."),
+        (15.87,17.45,'A new world record.'),(17.62,19.8,r"And it didn't need\Na single turbo."),
     ]
     for a,b,words in cues:add(a,b,'Caption',words)
     path.write_text(header+''.join(events))
@@ -97,6 +97,7 @@ def soundtrack(voice,out):
     bed=(engine*gain+wind+score+mechanical)*duck
     mix=np.column_stack([narration+bed,narration+np.roll(bed,13)])
     mix*=min(1,.89/np.max(np.abs(mix)))
+    mix[-480:]*=np.linspace(1,0,480)[:,None]
     with wave.open(str(out),'wb') as wav:
         wav.setparams((2,2,RATE,0,'NONE','not compressed'))
         wav.writeframes((mix*32767).astype('<i2').tobytes())

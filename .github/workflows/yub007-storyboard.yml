@@ -4,6 +4,7 @@ on:
     branches: [ccr-e1faef6c-0xpkp7]
     paths:
       - '.github/workflows/yub007-storyboard.yml'
+      - 'videos/mclaren-f1-record/fetch_assets.py'
 permissions:
   contents: read
 jobs:
