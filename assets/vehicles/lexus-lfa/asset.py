@@ -142,7 +142,7 @@ def add_cockpit():
         trim, .017, (-.35, 0, 0))
     box("LFA | inset centre-stack display", (0, -.433, .797), (.171, .009, .079),
         black, .009, (-.35, 0, 0))
-    label("LFA | audio display text", "L E X U S", (0, -.423, .791), (pi / 2 - .35, 0, pi), .016, screen)
+    label("LFA | audio display text", "L E X U S", (0, -.415, .791), (pi / 2 - .35, 0, pi), .016, screen)
     for x in (-.068, -.034, 0, .034, .068):
         box("LFA | centre-stack switch", (x, -.414, .715), (.022, .012, .016),
             black, .003, (-.35, 0, 0))
