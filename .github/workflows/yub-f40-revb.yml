@@ -1,0 +1,151 @@
+name: YUB 006 Ferrari F40 Rev B
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - '.github/workflows/yub-f40-revb.yml'
+      - 'videos/ferrari-f40-frenzy/reva_picture.py'
+      - 'videos/ferrari-f40-frenzy/reva_edit.py'
+      - 'tools/yub_presenter_cartoon.py'
+      - 'tools/yub_presenter_speech.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: yub006-revb-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SHOT_DIR: videos/ferrari-f40-frenzy
+  REV_A_RUN: '46533900581'
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103' && github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      cuts: ${{ steps.align.outputs.cuts }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse the exact speech cues and partition the native frames
+        id: align
+        run: |
+          gh run download "$REV_A_RUN" --name yub006-reva-aligned --dir out/speech
+          printf '%s  %s\n' 22c061f81a9d8e6e17c280b072800dfc93c3770f526b6cec4374ab40d1f23e36 out/speech/speech.json | sha256sum -c -
+          PYTHONPATH="$SHOT_DIR" python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from reva_timeline import SHOTS
+          cuts = []
+          for shot, (first, last, stage, _) in SHOTS.items():
+              for start in range(first, last, 16):
+                  cuts.append(dict(shot=shot, first=start, last=min(last,start+16), stage=stage))
+          print("cuts="+json.dumps(cuts,separators=(",",":")))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub006-revb-aligned
+          path: out/speech/speech.json
+          if-no-files-found: error
+          retention-days: 7
+
+  pictures:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.cuts) }}
+    env:
+      SHOT: ${{ matrix.shot }}
+      FIRST: ${{ matrix.first }}
+      LAST: ${{ matrix.last }}
+      STAGE: ${{ matrix.stage }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yub006-revb-aligned
+          path: out/speech
+      - name: Install the pinned Blender version and check the masters
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-open-sans libgl1 libxkbcommon0 libsm6 libxfixes3
+          python3 -m pip install numpy scipy
+          binary=blender-4.3.2-linux-x64.tar.xz
+          for mirror in https://ftp.halifax.rwth-aachen.de/blender https://mirrors.dotsrc.org/blender https://mirrors.ocf.berkeley.edu/blender https://download.blender.org; do
+            curl -fsSL --retry 1 --max-time 150 "$mirror/release/Blender4.3/$binary" -o "out/$binary" && break
+          done
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 "out/$binary" | sha256sum -c -
+          tar -xf "out/$binary" -C out
+          (cd assets/vehicles/ferrari-f40 && sha256sum -c MASTER.sha256)
+          (cd assets/characters/yub-presenter && sha256sum -c MASTER.sha256)
+          case "$STAGE" in
+            hero|cabin|factory) bash assets/materials/fetch-cinematic-textures.sh out/cache warehouse ;;
+            road) bash assets/materials/fetch-cinematic-textures.sh out/cache road ;;
+          esac
+      - name: Render and encode the camera segment
+        run: |
+          blender=out/blender-4.3.2-linux-x64/blender
+          threads=$(nproc)
+          if ! "$blender" -b -t "$threads" --python-exit-code 42 -P "$SHOT_DIR/reva_picture.py" -- \
+              --shot "$SHOT" --first "$FIRST" --last "$LAST" --stylised --step 1 \
+              --scale 66 --samples 12 --threads "$threads" --cache "$PWD/out/cache" \
+              --out "$PWD/out/frames" --speech "$PWD/out/speech/speech.json" >out/render.log 2>&1; then
+            tail -80 out/render.log
+            exit 1
+          fi
+          mkdir -p out/part
+          printf -v output 'out/part/%04d-%04d.mp4' "$FIRST" "$LAST"
+          python3 "$SHOT_DIR/reva_edit.py" encode out/frames "$output" "$FIRST" "$LAST" 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub006-revb-cut-${{ matrix.first }}
+          path: out/part/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+
+  master:
+    needs: pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: yub006-revb-cut-*
+          path: out/parts
+          merge-multiple: true
+      - name: Finish the picture and sound
+        id: mix
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-open-sans
+          python3 -m pip install numpy scipy
+          gh run download "$REV_A_RUN" --name yub-master-ferrari-f40-frenzy-1 --dir out/prior
+          output=out/Yub-006-Ferrari-F40-RevB.mp4
+          python3 "$SHOT_DIR/reva_edit.py" carry-mix out/parts out/prior/Yub-006-Ferrari-F40-RevA.mp4 "$output"
+          hash=$(sha256sum "$output")
+          echo "sha256=${hash%% *}" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: ferrari-f40-frenzy
+          video: out/Yub-006-Ferrari-F40-RevB.mp4
+          expected_sha256: ${{ steps.mix.outputs.sha256 }}

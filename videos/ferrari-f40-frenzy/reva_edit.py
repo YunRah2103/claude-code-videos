@@ -109,7 +109,7 @@ def encode(frames, output, first, last, step):
                "-color_trc","bt709",output)
 
 
-def master(parts, voice, music, output):
+def assemble(parts, output, *, voice=None, music=None, mix_source=None):
     # Every rendered segment carries its start and end frames in the filename.
     clips = sorted(parts.glob("*.mp4"))
     cursor = 0
@@ -127,13 +127,18 @@ def master(parts, voice, music, output):
             (work/clip.name).symlink_to(clip.resolve())
         concat([work/clip.name for clip in clips],work/"parts.txt",work/"picture.mp4")
         titles(work/"titles.ass")
-        soundtrack(voice,music,work/"stereo.wav")
-        ffmpeg("-i",work/"picture.mp4","-i",work/"stereo.wav","-vf",f"ass={work/'titles.ass'}",
+        if mix_source is None:
+            mix_source = work/"stereo.wav"
+            soundtrack(voice,music,mix_source)
+            audio_options = ("-af","alimiter=limit=0.90:level=false:latency=true",
+                             "-c:a","aac","-b:a",256_000)
+        else:
+            audio_options = ("-c:a","copy")
+        ffmpeg("-i",work/"picture.mp4","-i",mix_source,"-vf",f"ass={work/'titles.ass'}",
                "-map","0:v","-map","1:a","-frames:v",FRAMES,"-t",DURATION,"-c:v","libx264",
                "-threads",5,"-preset","fast","-crf",16,"-pix_fmt","yuv420p",
                "-color_primaries","bt709","-colorspace","bt709","-color_trc","bt709",
-               "-af","alimiter=limit=0.90:level=false:latency=true","-c:a","aac","-b:a",256_000,
-               "-movflags","+faststart",output)
+               *audio_options,"-movflags","+faststart",output)
     probe = json.loads(subprocess.check_output([
         "ffprobe","-v","error","-show_streams","-of","json",output]))
     video,audio = probe["streams"]
@@ -143,6 +148,31 @@ def master(parts, voice, music, output):
         raise ValueError(f"Unexpected export format: {shape}")
     ffmpeg("-xerror","-i",output,"-f","null","-")
     print(f"Verified {FRAMES} frames and stereo AAC. SHA-256 {digest(output)}")
+
+
+def master(parts, voice, music, output):
+    assemble(parts, output, voice=voice, music=music)
+
+
+def carry_mix(parts, mix_source, output):
+    if digest(mix_source) != "193a3f327868a0d1925e1601cc124dc7cb7022334e9149c5f3e3cbf357cfade1":
+        raise ValueError("The soundtrack must come from the verified Rev A master.")
+    assemble(parts, output, mix_source=mix_source)
+
+    def audio_digest(path):
+        return subprocess.check_output(["ffmpeg","-v","error","-i",path,"-map","0:a:0",
+                                        "-c","copy","-f","hash","-hash","sha256","-"])
+    if audio_digest(output) != audio_digest(mix_source):
+        raise ValueError("The exported AAC packets differ from the approved mix.")
+
+    frame_data = subprocess.check_output([
+        "ffmpeg","-v","error","-i",output,"-map","0:v:0","-an","-f","framemd5","-"
+    ], text=True)
+    frames = [line.rsplit(",",1)[1].strip() for line in frame_data.splitlines()
+              if line and not line.startswith("#")]
+    if len(frames) != FRAMES or any(a==b for a,b in zip(frames,frames[1:])):
+        raise ValueError("Rev B requires distinct motion frames throughout the edit.")
+    print(f"Verified {len(frames)} distinct consecutive pictures and the exact Rev A AAC payload.")
 
 
 if __name__ == "__main__":
@@ -156,5 +186,8 @@ if __name__ == "__main__":
     full = modes.add_parser("master")
     for name in ("parts","voice","music","output"):
         full.add_argument(name,type=Path)
+    copied = modes.add_parser("carry-mix")
+    for name in ("parts","mix_source","output"):
+        copied.add_argument(name,type=Path)
     args = vars(parser.parse_args())
-    {"encode":encode,"master":master}[args.pop("mode")](**args)
+    {"encode":encode,"master":master,"carry-mix":carry_mix}[args.pop("mode")](**args)

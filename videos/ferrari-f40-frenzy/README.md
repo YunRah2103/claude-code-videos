@@ -29,3 +29,13 @@ renders the updated blocking and the moving car inserts using those facial cues.
 `reva_edit.py` assembles 753 frames, mixes the supplied music over the existing
 effects and fades the music over the final two seconds. The Rev A workflow uses
 the standard YUB master-packaging and archive verification action.
+
+## Rev B
+
+The presenter retains the LTN cap and glasses with a hairless clay-style face.
+Oval eyes, simple blinks and a drawn smile replace the anatomical eye and mouth
+details. The mouth still follows the original speech cues.
+
+Each 30 fps frame is rendered individually. Mastering checks for adjacent
+duplicate frames and verifies that the AAC packets match the approved Rev A mix.
+The original F40 master, shot timing and edit are reused.

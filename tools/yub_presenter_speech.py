@@ -18,7 +18,7 @@ SHAPES = {
 }
 
 
-def baseball_cap(head, original):
+def baseball_cap(head, original, *, hair=True):
     import bpy
     from mathutils import Vector
 
@@ -41,6 +41,9 @@ def baseball_cap(head, original):
     ], cloth))
     for obj in original:
         if not obj.name.startswith(("Swept fringe", "Layered side and nape", "Dark layered crown")):
+            continue
+        if not hair:
+            obj.hide_render = True
             continue
         shader = obj.data.materials[0].node_tree.nodes.get("Principled BSDF")
         shader.inputs["Specular IOR Level"].default_value = .075

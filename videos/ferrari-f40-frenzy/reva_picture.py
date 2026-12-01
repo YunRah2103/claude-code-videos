@@ -87,10 +87,13 @@ def render(args):
     name = args.shot
     start, end, stage, host = SHOTS[name]
     scene, root, activity = build(stage, args)
-    scene.cycles.adaptive_threshold = .065
-    scene.cycles.adaptive_min_samples = min(args.samples, 7)
+    scene.cycles.adaptive_threshold = .10 if args.stylised else .065
+    scene.cycles.adaptive_min_samples = min(args.samples, 3 if args.stylised else 7)
     scene.cycles.sample_clamp_indirect = 2.5
     scene.cycles.max_bounces = 5
+    if args.stylised:
+        scene.cycles.diffuse_bounces = 2
+        scene.cycles.glossy_bounces = 3
     scene.render.threads_mode = "FIXED"
     scene.render.threads = args.threads
     scene.render.image_settings.compression = 12
@@ -101,7 +104,11 @@ def render(args):
     paper = None
     if host:
         controls = previous.append()
-        face = speech.install(controls)
+        if args.stylised:
+            from tools import yub_presenter_cartoon as face_animation
+        else:
+            face_animation = speech
+        face = face_animation.install(controls)
         if stage in WAREHOUSE:
             area("Soft presenter bounce", (2.8,-2.7,2.4), (1.4,-.2,1.44),
                  70, (1,.9,.83), 2.0, 1.5, 115)
@@ -139,7 +146,7 @@ def render(args):
         if host:
             host_pose(name, scene, root, controls, cam, t, u, paper, activity)
             gaze = .48*math.sin(4.2*t+.45) + .28*math.sin(8.0*t)
-            speech.act(face, controls, samples, frame, t, gaze, BLINKS[name])
+            face_animation.act(face, controls, samples, frame, t, gaze, BLINKS[name])
         else:
             car_pose(name, scene, root, cam, t, u, activity)
         scene.render.filepath = str(args.out/f"{frame:04d}.png")
@@ -161,4 +168,5 @@ if __name__ == "__main__":
     parser.add_argument("--first", type=int)
     parser.add_argument("--last", type=int)
     parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--stylised", action="store_true")
     render(parser.parse_args(sys.argv[sys.argv.index("--")+1:]))
