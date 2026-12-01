@@ -1,27 +1,35 @@
 # YUB 007 — McLaren F1 record
 
-Production is in progress. No final master has been approved or packaged.
+The production uses the private Wire Wheels Club McLaren master, a reusable dark metallic green XP5 configuration and the shared YUB Blender materials, lighting, camera and publishing infrastructure.
 
-The continuous Orus take is 20.08 seconds, generated once through the shared Gemini integration. Run 46738899397 produced narration artifact 15536996844. The measured line ranges are in `narration.json`. Number expansion and the phonetic alignment spelling for limiter affect alignment only. They do not change the spoken recording.
+## Narration and timing
 
-Build the private Wire Wheels Club master using the existing vehicle README. Apply `assets/vehicles/mclaren-f1/xp5.py` to an independently loaded scene to create dark metallic green paint. The silver source master is preserved.
+The single continuous Orus take is 20.08 seconds. Run 46738899397 produced narration artifact 15536996844. Measured line ranges are in `narration.json`. The phonetic alignment spelling for limiter affects alignment only. It does not change the spoken recording. The finished timeline contains 624 native 30 FPS frames, or 20.8 seconds.
 
-Opening study command, from the repository root
+## Sources and reusable assets
+
+Build the private model using `assets/vehicles/mclaren-f1/README.md`. Apply `assets/vehicles/mclaren-f1/xp5.py` in an independently loaded scene to create the green paint configuration. The silver master is preserved. Restricted source geometry is downloaded directly from its author during production.
+
+The track, forest and illustrative engineering workshop are under `assets/environments/automotive-test-track/`. The CC0 helmeted character conversion is under `assets/characters/pit-crew/`. Author URL, licence and checksum are recorded there. The renderer adds seated driving IK, hand controls, finger grip, gear-lever reach and workshop actions.
+
+## Render
+
+Run the following from the repository root, using the pinned official Blender 4.3.2 build.
 
 ```sh
-blender -b -t 6 --python-exit-code 42 -P videos/mclaren-f1-record/opening.py -- --variant 1 --out out/opening1
+blender -b -t 6 --python-exit-code 42 -P videos/mclaren-f1-record/film.py -- --shot 0 --width 1080 --samples 24 --out out/frames
 ```
 
-Variants 1, 2 and 3 test a low roadside pass, front tracking and rear pursuit respectively. Every preview frame is rendered separately at 30 FPS. These are camera studies awaiting the tachometer cut, opening typography and sound edit.
+`SHOTS` defines contiguous frame ranges and camera sequences. `--first` and `--last` select a native-frame segment. The end frame is exclusive. Use `--width 270 --samples 12` for storyboard review. `--opening-variant 1`, `2` and `3` select roadside, front-tracking and rear-pursuit opening studies.
 
-A candidate CC0 pit-crew character was downloaded from https://tevy.dev/models/pit-crew/v1/lod0.glb. Source SHA-256 is edf01d4fef326d4ea43dae9ed435ac84a58797a1659286bb201113ec94c14123. The author lists CC0 1.0, a helmet, gloves, 1.83 m height and idle, look-around, walk and wave clips. Its meshopt geometry and Basis textures require conversion before Blender 4.3 import. A local conversion retaining PNG textures was tested successfully. Character appearance, driving pose and workshop animation still need validation.
+The master workflow renders independent native-frame segments, assembles them, reuses the cached speech, generates the original V12 sound design and score, applies captions and sends the finished MP4 through the shared `yub-master` action. `qa.py` checks the exact exported file. Social publication is a separate approval step.
 
-Historical sources
+## Historical treatment
+
+The video is labelled a cinematic reconstruction. Workshop activity illustrates the engineering decision. Editing compresses elapsed driving time between milestones. The record graphic uses the approximately 240.1 mph two-way average. Approximately 243 mph was the peak.
 
 - https://www.youtube.com/watch?v=93CjrQDC0Ic
 - https://www.hagerty.co.uk/articles/freeze-frame-the-240mph-mclaren/
 - https://www.carscoops.com/2017/01/how-mclaren-f1-became-worlds-fastest/
 
-Display 240.1 MPH as the two-way average. Approximately 243 MPH is the peak. Include cinematic reconstruction disclosure and Luis Lara / Wire Wheels Club attribution in the description.
-
-Remaining production work includes selecting and refining the opening, workshop and driver action, animated instruments, final animatic, native portrait render, V12 sound design, captions, continuous playback review and shared master-artifact packaging. No production.json or final MP4 exists yet.
+`publishing.json` contains the requested TikTok caption, YouTube title, sources, asset attribution and reconstruction disclosure. `quality-review.md` records the preview comparison and corrections.

@@ -15,10 +15,14 @@ from xp5 import configure
 from assets.materials.yub_cinematic import aim, area, box, grain, pipe, surface
 from assets.lighting.yub_cinematic import camera, colour_grade
 
+ENV_SPEC=importlib.util.spec_from_file_location('track',ROOT/'assets/environments/automotive-test-track/stage.py')
+environment=importlib.util.module_from_spec(ENV_SPEC)
+ENV_SPEC.loader.exec_module(environment)
+
 FPS=30
 FRAMES=624
 SHOTS=[
-    (0,24,'pass'), (24,60,'limiter'), (60,102,'driver'),
+    (0,12,'pass'), (12,60,'limiter'), (60,102,'driver'),
     (102,147,'tracking'), (147,192,'workshop'), (192,234,'decision'),
     (234,270,'shift'), (270,303,'wheel'), (303,339,'pursuit'),
     (339,390,'rpm'), (390,418,'speed200'), (418,446,'pov'),
@@ -76,6 +80,7 @@ def instrument():
     text('Dial legend','RPM x 1000',(0,-.067,10.026),.011,white)
     needle=empty('Tach needle pivot',(0,0,10.03))
     blade=box('Tach needle',(.061,0,10.032),(.139,.0035,.0025),red)
+    bpy.context.view_layer.update()
     world=blade.matrix_world.copy()
     blade.parent=needle
     blade.matrix_world=world
@@ -106,10 +111,10 @@ def crew(path,name,location,parent=None,seated=False):
         # Lower the pelvis into the central seat. IK targets hold hands and feet on controls.
         hips=rig.pose.bones['hips']
         hips.location=rig.data.bones['hips'].matrix_local.to_3x3().inverted()@Vector((0,0,-.57))
-        for side,x in [('L',-.21),('R',.21)]:
+        for side,x in [('L',.21),('R',-.21)]:
             for bone_name,point,pole in [
-                ('hand_'+side,(x,-1.0,.83),(x*2,-.4,.65)),
-                ('foot_'+side,(x*.65,-1.38,.2),(x,-.8,.49)),
+                ('hand_'+side,(x,-.75,.83),(x*2,-.4,.65)),
+                ('foot_'+side,(x*.65,-1.0,.2),(x,-.8,.49)),
             ]:
                 target=empty(name+' '+bone_name+' target',point,anchor)
                 pole_obj=empty(name+' '+bone_name+' pole',pole,anchor)
@@ -117,41 +122,15 @@ def crew(path,name,location,parent=None,seated=False):
                 con.target=target
                 con.pole_target=pole_obj
                 con.chain_count=3
+        for side in ('L','R'):
+            for finger in ('index','middle','ring','pinky','thumb'):
+                for joint in (1,2,3):
+                    bone=rig.pose.bones[f'{finger}_{joint:02d}_{side}']
+                    bone.rotation_mode='XYZ'
+                    bone.rotation_euler.x=-.35 if finger=='thumb' else (-.45 if joint==1 else -.85)
         anchor.scale=(.92,.92,.92)
     return rig,anchor
 
-
-def workshop(path):
-    floor=grain(surface('Workshop | concrete',(.18,.19,.18),.78),6,.18,.006)
-    wall=surface('Workshop | painted wall',(.42,.44,.41),.8)
-    metal=surface('Workshop | steel',(.09,.12,.13),.31,.75)
-    rubber=surface('Workshop | rubber',(.016,.019,.02),.6)
-    box('Engineering bay floor',(0,0,-.12),(17,23,.2),floor)
-    box('Workshop back wall',(0,-6,2.5),(17,.2,5),wall)
-    box('Workshop side wall',(-7,0,2.5),(.2,12,5),wall)
-    for x in (-5,-2,2,5):
-        box('Workshop pillar',(x,-5.8,2.5),(.22,.4,5),metal)
-        area('Workshop overhead strip',(x,0,4.5),(0,0,0),350,(.84,.91,1),.65,5)
-    box('Work bench',(3.2,1,.91),(1.8,.8,.09),metal,.025)
-    for x in (2.5,3.9):
-        for y in (.7,1.3):
-            box('Bench leg',(x,y,.44),(.07,.07,.88),metal)
-    box('Period laptop base',(3.15,.94,.98),(.34,.25,.025),rubber,.009)
-    display=box('Laptop display',(3.15,1.06,1.11),(.34,.015,.24),rubber,.009,rotation=(math.radians(-12),0,0))
-    screen=surface('Workshop | monochrome display',(.03,.13,.08),.45,**{'Emission Color':(.03,.13,.08,1),'Emission Strength':.6})
-    box('Laptop illuminated panel',(3.15,1.045,1.11),(.3,.003,.19),screen,rotation=(math.radians(-12),0,0))
-    for i in range(4):
-        box('Diagnostic equipment',(3.8,3.1+i*.48,.35),(.5,.35,.7),metal,.015)
-    for x in (-5,-3,0,3,5):
-        box('Workshop glazed panel',(x,-5.86,2.55),(1.65,.025,1.7),metal,.01)
-        box('Workshop light panel',(x,-5.83,2.55),(1.5,.01,1.55),wall)
-        box('Equipment cabinet',(x,-4.9,.6),(1.2,.7,1.2),metal,.025)
-    rigs=[]
-    for name,loc,angle in [('Engineer inspecting engine',(-1.45,1.7,0),-.7),('Engineer at equipment',(3.05,.2,0),math.pi)]:
-        rig,anchor=crew(path,name,loc)
-        anchor.rotation_euler.z=angle
-        rigs.append(rig)
-    return rigs
 
 
 def build(args,kind,start=0):
@@ -169,7 +148,7 @@ def build(args,kind,start=0):
     scene.render.resolution_percentage=100
     scene.render.fps=FPS
     scene.render.use_motion_blur=True
-    scene.render.motion_blur_shutter=.42
+    scene.render.motion_blur_shutter=.22 if kind=='pass' else .42
     scene.render.image_settings.color_mode='RGB'
     colour_grade(scene)
     scene.view_settings.exposure=-.35
@@ -180,15 +159,12 @@ def build(args,kind,start=0):
     if kind in ('limiter','rpm'):
         needle=instrument()
     elif kind in ('workshop','decision'):
-        rigs=workshop(args.crew)
+        rigs=environment.workshop(args.crew,crew)
         root['engine_cover']=1.
         root.update_tag()
     else:
-        spec=importlib.util.spec_from_file_location('track',ROOT/'assets/environments/automotive-test-track/stage.py')
-        track=importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(track)
         before_track=set(scene.objects)
-        track.build(500)
+        environment.build(500)
         t0=start/FPS
         offset=-(65*t0+1.15*t0*t0)+50
         for obj in set(scene.objects)-before_track:
@@ -202,22 +178,34 @@ def build(args,kind,start=0):
         bg.inputs[1].default_value=.24
         driver,anchor=crew(args.crew,'Helmeted central driver',(0,.35,0),root,True)
         rigs=[driver]
-        cabin=area('Driver cabin fill',(0,-.4,1.4),(0,.25,.75),55,(.9,.95,1),.6,.4)
+        cabin=area('Driver cabin fill',(.3,.12,1.02),(0,.35,.96),3,(.9,.95,1),.18,.15)
         cabin.parent=root
     view=camera('XP5 '+kind,40,6.3)
     view.data.dof.use_dof=False
     scene.camera=view
+    if kind=='pov':
+        view.data.sensor_fit='VERTICAL'
+        view.data.sensor_height=24
     return scene,root,body,view,needle,rigs
 
 
 def animate(args,kind,start,stop):
     scene,root,body,view,needle,rigs=build(args,kind,start)
+    if kind=='workshop':
+        walker=rigs[1]
+        walker.animation_data.action=None
+        walk_action=next(a for a in bpy.data.actions if a.name.startswith('walk_skeleton'))
+        track=walker.animation_data.nla_tracks.new()
+        strip=track.strips.new('Purposeful approach to equipment',start,walk_action)
+        strip.repeat=2
+        strip.frame_end=stop
     for f in range(start-2,stop+3):
         t=f/FPS
         local=(f-start)/FPS
-        distance=65*t+1.15*t*t
+        base=65*(start/FPS)+1.15*(start/FPS)**2
+        shot_speed={'pass':75,'driver':75,'tracking':77,'shift':80,'wheel':85,'pursuit':87,'speed200':89.408,'pov':98.3488,'speed240':107.2896,'record':107.3343,'hero':107.3343}.get(kind,75)
+        distance=base+shot_speed*local+.075*local*local
         y=-distance
-        speed=65+2.3*t
         root.location=(0,y,-.012)
         if kind in ('workshop','decision','limiter','rpm'):
             root.location=(0,0,-.012)
@@ -226,6 +214,12 @@ def animate(args,kind,start,stop):
         body.rotation_euler.x=.0006*math.sin(t*9)
         body.keyframe_insert('location',frame=f)
         body.keyframe_insert('rotation_euler',frame=f)
+        for corner in ('FL','FR'):
+            steer=bpy.data.objects['F1 | '+corner+' steer Z']
+            steer.rotation_euler.z=.00005*math.sin(t*1.2)
+            if kind in ('workshop','decision'):
+                steer.rotation_euler.z=0
+            steer.keyframe_insert('rotation_euler',frame=f)
         for corner,radius in [('FL',.32594),('FR',.32594),('RL',.3769),('RR',.3769)]:
             wheel=bpy.data.objects['F1 | '+corner+' roll X']
             wheel.rotation_euler.x=distance/radius
@@ -235,8 +229,12 @@ def animate(args,kind,start,stop):
         if kind=='shift':
             hand=bpy.data.objects['Helmeted central driver hand_R target']
             reach=math.sin(math.pi*min(max(local/1.2,0),1))**2
-            hand.location=(.21+.13*reach,-1+.48*reach,.83-.23*reach)
+            hand.location=(-.21-.13*reach,-.75+.3*reach,.83-.15*reach)
             hand.keyframe_insert('location',frame=f)
+        if kind=='workshop':
+            placement=rigs[1].parent
+            placement.location.y=-1.0+min(max(local,0),1.0)*1.2
+            placement.keyframe_insert('location',frame=f)
         for rig in rigs:
             for name,axis,angle in [('head',2,.025*math.sin(t*2)),('spine1',0,.012*math.sin(t*3))]:
                 bone=rig.pose.bones[name]
@@ -249,7 +247,7 @@ def animate(args,kind,start,stop):
                 arm.rotation_euler.x=.55+.15*math.sin(local*2.5)
                 arm.keyframe_insert('rotation_euler',frame=f)
         if kind=='pass':
-            eye=(3,-9,.55)
+            eye=(3,-5.2,.5)
             target=(0,y,.65)
             lens=32
             if args.opening_variant==2:
@@ -268,27 +266,31 @@ def animate(args,kind,start,stop):
             target=(-.1,1.3,.78)
             lens=36
         elif kind=='decision':
-            eye=(4.2,-1.2,1.48)
-            target=(2.85,.85,1.05)
+            eye=(4.3,.3,1.45)
+            target=(3.15,.96,1.03)
             lens=37
         elif kind in ('driver','shift'):
             eye=(.34,y-.02,.96)
             target=(0,y+.35,.96)
             lens=36
+            if kind=='shift':
+                eye=(.45,y+.05,.95)
+                target=(0,y-.25,.74)
+                lens=32
         elif kind=='wheel':
             eye=(1.65,y-1.75,.42)
             target=(.8,y-1.15,.33)
             lens=40
         elif kind=='pov':
-            eye=(0,y+.05,1.03)
-            target=(0,y-50,.95)
-            lens=24
+            eye=(0,y+.16,.96)
+            target=(0,y-50,.9)
+            lens=28
         elif kind in ('pursuit','record'):
             eye=(-2.6,y+5.6,1.05)
             target=(0,y+.3,.57)
             lens=42
         elif kind=='speed200':
-            eye=(-3.1,-(65*13.45+1.15*13.45**2),.65)
+            eye=(-3.1,-(base+shot_speed*.45),.65)
             target=(0,y,.61)
             lens=34
         elif kind=='speed240':

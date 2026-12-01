@@ -43,7 +43,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     add(.8,2.05,'Display',r'THE SOFTWARE WAS.')
     add(2.05,3.4,'Small','XP5  /  EHRA-LESSIEN  /  1998')
     add(4.9,7.8,'Small','CINEMATIC RECONSTRUCTION')
-    add(5.05,7.8,'Display',r'7,500 RPM → 8,300 RPM')
+    add(5.05,7.8,'Display',r'{\fs54}7,500 RPM →\N8,300 RPM')
     add(11.4,12.95,'Display','8,300 RPM')
     add(13.03,13.95,'Display','200 MPH')
     add(13.95,14.85,'Display','220 MPH')
@@ -64,13 +64,22 @@ def soundtrack(voice,out):
     t=np.arange(round(DURATION*RATE))/RATE
     rng=np.random.default_rng(19980331)
     rpm=np.interp(t,[0,.75,.82,2,4.7,4.9,7.7,7.8,9,9.15,11.3,11.45,13,15.7,17.7,20.8],[6500,7500,7200,7500,7500,1200,1400,5400,7600,5900,7900,6400,7600,8300,8100,7800])
-    phase=np.cumsum(rpm/10)/RATE*2*np.pi
+    doppler=np.ones_like(t)
+    distance_gain=np.ones_like(t)
+    for left,right,closest,speed,offset in [(0,.4,.069,75,3.0),(13,418/30,13.45,89.408,3.1)]:
+        mask=(t>=left)&(t<right)
+        along=speed*(t[mask]-closest)
+        distance=np.sqrt(offset**2+along**2)
+        doppler[mask]=1/(1+speed*along/distance/343)
+        distance_gain[mask]=np.minimum(1,5/distance)
+    phase=np.cumsum(rpm/10*doppler)/RATE*2*np.pi
     engine=np.zeros_like(t)
     for h in range(1,12):
         engine+=np.sin(h*phase+.12*np.sin(phase*.5))/(h**1.27)
     engine=np.tanh(engine*1.4)
     engine=sosfilt(butter(2,1600,fs=RATE,output='sos'),engine)
     gain=np.interp(t,[0,.6,1.8,4.9,7.7,8,15.7,17.5,19.8,20.8],[.18,.2,.1,.015,.015,.12,.2,.13,.3,.3])
+    gain*=distance_gain
     # Brief throttle lifts on gear changes, with short mechanical clacks.
     mechanical=np.zeros_like(t)
     for at in (.8,9.08,11.38):
@@ -79,6 +88,8 @@ def soundtrack(voice,out):
         mechanical+=env*(rng.normal(0,.03,len(t))+np.sin(2*np.pi*170*t)*.03)
     wind=sosfilt(butter(2,[100,4200],btype='bandpass',fs=RATE,output='sos'),rng.normal(0,1,len(t)))
     wind*=np.interp(t,[0,4.9,7.7,15.7,20.8],[.022,.003,.003,.045,.04])
+    tyre=sosfilt(butter(2,[300,1400],btype='bandpass',fs=RATE,output='sos'),rng.normal(0,1,len(t)))
+    tyre*=.008*np.interp(t,[0,4.9,7.7,7.8,DURATION],[1,0,0,.8,1])
     # Original restrained pulse score, with a dropout for the final V12 payoff.
     score=np.zeros_like(t)
     for beat in np.arange(0,DURATION,.42):
@@ -94,7 +105,7 @@ def soundtrack(voice,out):
     if speech_peak<.001:raise ValueError('Narration is silent')
     narration*=.65/speech_peak
     duck=1-.45*np.minimum(np.abs(narration)*5,1)
-    bed=(engine*gain+wind+score+mechanical)*duck
+    bed=(engine*gain+wind+tyre+score+mechanical)*duck
     mix=np.column_stack([narration+bed,narration+np.roll(bed,13)])
     mix*=min(1,.89/np.max(np.abs(mix)))
     mix[-480:]*=np.linspace(1,0,480)[:,None]
