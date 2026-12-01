@@ -2,33 +2,36 @@
   "style": "Confident energetic British automotive narrator. Increasing excitement through the speed milestones. Natural clear delivery, no shouting. Target twenty seconds. Pronounce 1998 as nineteen ninety-eight, V12 as V twelve, 8,300 RPM as eight thousand three hundred R P M. Voice only.",
   "lines": [
     {
-      "start": 0,
-      "end": 4.1,
-      "text": "McLaren built a car so fast, its own engine limiter held it back."
+      "start": 0.0,
+      "end": 4.71,
+      "text": "McLaren built a car so fast, its own engine limiter held it back.",
+      "alignment": "McLaren built a car so fast its own engine limit her held it back"
     },
     {
-      "start": 4.1,
-      "end": 6.3,
-      "text": "So in 1998, they raised the limit."
+      "start": 4.895,
+      "end": 7.69,
+      "text": "So in 1998, they raised the limit.",
+      "alignment": "So in nineteen ninety eight they raised the limit"
     },
     {
-      "start": 6.3,
-      "end": 10.8,
-      "text": "Andy Wallace pushed its V12 to 8,300 RPM."
+      "start": 7.8149999999999995,
+      "end": 12.799999999999999,
+      "text": "Andy Wallace pushed its V12 to 8,300 RPM.",
+      "alignment": "Andy Wallace pushed its V twelve to eight thousand three hundred R P M"
     },
     {
-      "start": 10.8,
-      "end": 15.4,
+      "start": 12.985000000000001,
+      "end": 15.74,
       "text": "Two hundred. Two twenty. Two forty."
     },
     {
-      "start": 15.4,
-      "end": 17.3,
+      "start": 15.865,
+      "end": 17.45,
       "text": "A new world record."
     },
     {
-      "start": 17.3,
-      "end": 21,
+      "start": 17.615,
+      "end": 19.8,
       "text": "And it didn't need a single turbo."
     }
   ]
