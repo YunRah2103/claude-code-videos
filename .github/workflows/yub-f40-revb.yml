@@ -1,13 +1,5 @@
 name: YUB 006 Ferrari F40 Rev B
 on:
-  push:
-    branches: [ccr-e1faef6c-0xpkp7]
-    paths:
-      - '.github/workflows/yub-f40-revb.yml'
-      - 'videos/ferrari-f40-frenzy/reva_picture.py'
-      - 'videos/ferrari-f40-frenzy/reva_edit.py'
-      - 'tools/yub_presenter_cartoon.py'
-      - 'tools/yub_presenter_speech.py'
   workflow_dispatch:
 permissions:
   contents: read

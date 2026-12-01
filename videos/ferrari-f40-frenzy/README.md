@@ -39,3 +39,13 @@ details. The mouth still follows the original speech cues.
 Each 30 fps frame is rendered individually. Mastering checks for adjacent
 duplicate frames and verifies that the AAC packets match the approved Rev A mix.
 The original F40 master, shot timing and edit are reused.
+
+## Rev C
+
+The presenter uses a rebuilt miniature model fitted to the existing animation
+controls. The new sculpt includes a soft-square head, slim frames, a boxy tee,
+relaxed-fit jeans, shaped sneakers and simple hands under the LTN cap. Studio
+light and the original speech cues drive the new hairless character.
+
+The workflow rerenders the presenter shots at full temporal resolution and
+reuses the matching 30 fps Ferrari and desk inserts from Rev B.

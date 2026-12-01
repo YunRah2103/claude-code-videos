@@ -21,13 +21,23 @@ BLINKS = {"walk": .77, "hook": 1.14, "lean": .83, "factory": .59,
           "orders": 1.06, "phone": .55, "price": 1.13, "departure": .64}
 
 
-def host_pose(name, scene, root, controls, cam, t, u, paper, activity):
+def host_pose(name, scene, root, controls, cam, t, u, paper, activity, *, miniature=False):
     if name == "hook":
-        previous.act(controls, t, (1.39, -.78, 0), yaw=.22,
-                     gesture="React in disbelief", intensity=.45 + .22 * math.sin(math.pi*u),
-                     gaze=-.24 + .36*previous.ease(u), down=-.05)
+        if miniature:
+            reveal = previous.ease((u-.13)/.39)
+            settle = previous.ease((u-.66)/.32)
+            wrist_l = (-.24-.12*reveal, -.06-.15*reveal, .84+.28*reveal-.11*settle)
+            wrist_r = (.24-.057*reveal, -.10-.22*reveal, .88+.23*reveal-.13*settle)
+            previous.act(controls, t, (1.38+.031*reveal,-.78,0), yaw=.11+.24*reveal,
+                         gesture="React in disbelief", intensity=.43, targets=(wrist_l,wrist_r),
+                         gaze=-.21+.29*reveal, down=-.035)
+            controls["Pelvis"].rotation_euler.y = .027*math.sin(math.pi*u)
+        else:
+            previous.act(controls, t, (1.39, -.78, 0), yaw=.22,
+                         gesture="React in disbelief", intensity=.45 + .22 * math.sin(math.pi*u),
+                         gaze=-.24 + .36*previous.ease(u), down=-.05)
         target = (1.04, -.71, 1.35)
-        cam.data.lens = 53 + 4*u
+        cam.data.lens = (59 if miniature else 53) + 4*u
         pose(cam, (2.31-.04*u, -2.94+.11*u, 1.54), target, target)
         return
     old = PREVIOUS_POSES[name]
@@ -104,7 +114,9 @@ def render(args):
     paper = None
     if host:
         controls = previous.append()
-        if args.stylised:
+        if args.miniature:
+            from tools import yub_presenter_miniature as face_animation
+        elif args.stylised:
             from tools import yub_presenter_cartoon as face_animation
         else:
             face_animation = speech
@@ -144,7 +156,8 @@ def render(args):
         t = (frame-start)/FPS
         u = (frame-start)/(end-start)
         if host:
-            host_pose(name, scene, root, controls, cam, t, u, paper, activity)
+            host_pose(name, scene, root, controls, cam, t, u, paper, activity,
+                      miniature=args.miniature)
             gaze = .48*math.sin(4.2*t+.45) + .28*math.sin(8.0*t)
             face_animation.act(face, controls, samples, frame, t, gaze, BLINKS[name])
         else:
@@ -169,4 +182,5 @@ if __name__ == "__main__":
     parser.add_argument("--last", type=int)
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--stylised", action="store_true")
+    parser.add_argument("--miniature", action="store_true")
     render(parser.parse_args(sys.argv[sys.argv.index("--")+1:]))
