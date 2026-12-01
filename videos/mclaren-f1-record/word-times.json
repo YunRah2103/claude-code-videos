@@ -1,0 +1,267 @@
+[
+  {
+    "word": "mclaren",
+    "start": 0.0,
+    "end": 0.55
+  },
+  {
+    "word": "built",
+    "start": 0.55,
+    "end": 0.79
+  },
+  {
+    "word": "a",
+    "start": 0.79,
+    "end": 0.83
+  },
+  {
+    "word": "car",
+    "start": 0.83,
+    "end": 1.15
+  },
+  {
+    "word": "so",
+    "start": 1.15,
+    "end": 1.53
+  },
+  {
+    "word": "fast",
+    "start": 1.53,
+    "end": 2.15
+  },
+  {
+    "word": "its",
+    "start": 2.31,
+    "end": 2.48
+  },
+  {
+    "word": "own",
+    "start": 2.59,
+    "end": 2.85
+  },
+  {
+    "word": "engine",
+    "start": 2.85,
+    "end": 3.38
+  },
+  {
+    "word": "limiter",
+    "start": 3.38,
+    "end": 3.72
+  },
+  {
+    "word": "held",
+    "start": 3.72,
+    "end": 4.07
+  },
+  {
+    "word": "it",
+    "start": 4.07,
+    "end": 4.18
+  },
+  {
+    "word": "back",
+    "start": 4.18,
+    "end": 4.6
+  },
+  {
+    "word": "so",
+    "start": 4.96,
+    "end": 5.19
+  },
+  {
+    "word": "in",
+    "start": 5.19,
+    "end": 5.28
+  },
+  {
+    "word": "nineteen",
+    "start": 5.28,
+    "end": 5.66
+  },
+  {
+    "word": "ninety",
+    "start": 5.66,
+    "end": 5.97
+  },
+  {
+    "word": "eight",
+    "start": 5.97,
+    "end": 6.26
+  },
+  {
+    "word": "they",
+    "start": 6.42,
+    "end": 6.56
+  },
+  {
+    "word": "raised",
+    "start": 6.56,
+    "end": 7.08
+  },
+  {
+    "word": "the",
+    "start": 7.08,
+    "end": 7.17
+  },
+  {
+    "word": "limit",
+    "start": 7.17,
+    "end": 7.58
+  },
+  {
+    "word": "andy",
+    "start": 7.88,
+    "end": 8.17
+  },
+  {
+    "word": "wallace(2)",
+    "start": 8.17,
+    "end": 8.55
+  },
+  {
+    "word": "pushed",
+    "start": 8.55,
+    "end": 8.97
+  },
+  {
+    "word": "its",
+    "start": 8.97,
+    "end": 9.17
+  },
+  {
+    "word": "v",
+    "start": 9.17,
+    "end": 9.39
+  },
+  {
+    "word": "twelve",
+    "start": 9.39,
+    "end": 9.93
+  },
+  {
+    "word": "to(2)",
+    "start": 9.93,
+    "end": 10.11
+  },
+  {
+    "word": "eight",
+    "start": 10.29,
+    "end": 10.5
+  },
+  {
+    "word": "thousand(2)",
+    "start": 10.5,
+    "end": 11.14
+  },
+  {
+    "word": "three",
+    "start": 11.14,
+    "end": 11.6
+  },
+  {
+    "word": "hundred",
+    "start": 11.6,
+    "end": 12.09
+  },
+  {
+    "word": "r",
+    "start": 12.09,
+    "end": 12.24
+  },
+  {
+    "word": "p",
+    "start": 12.24,
+    "end": 12.45
+  },
+  {
+    "word": "m",
+    "start": 12.45,
+    "end": 12.69
+  },
+  {
+    "word": "two",
+    "start": 13.05,
+    "end": 13.24
+  },
+  {
+    "word": "hundred",
+    "start": 13.24,
+    "end": 13.63
+  },
+  {
+    "word": "two",
+    "start": 13.83,
+    "end": 14.02
+  },
+  {
+    "word": "twenty",
+    "start": 14.02,
+    "end": 14.51
+  },
+  {
+    "word": "two",
+    "start": 14.64,
+    "end": 14.94
+  },
+  {
+    "word": "forty",
+    "start": 14.94,
+    "end": 15.63
+  },
+  {
+    "word": "a",
+    "start": 15.93,
+    "end": 16.0
+  },
+  {
+    "word": "new(2)",
+    "start": 16.0,
+    "end": 16.34
+  },
+  {
+    "word": "world",
+    "start": 16.34,
+    "end": 16.85
+  },
+  {
+    "word": "record",
+    "start": 16.85,
+    "end": 17.34
+  },
+  {
+    "word": "and(2)",
+    "start": 17.68,
+    "end": 17.8
+  },
+  {
+    "word": "it",
+    "start": 17.8,
+    "end": 17.89
+  },
+  {
+    "word": "didn't(2)",
+    "start": 17.89,
+    "end": 18.12
+  },
+  {
+    "word": "need",
+    "start": 18.12,
+    "end": 18.55
+  },
+  {
+    "word": "a",
+    "start": 18.55,
+    "end": 18.59
+  },
+  {
+    "word": "single",
+    "start": 18.59,
+    "end": 19.17
+  },
+  {
+    "word": "turbo",
+    "start": 19.17,
+    "end": 19.69
+  }
+]

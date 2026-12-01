@@ -18,6 +18,8 @@ The complete 15-shot storyboard was checked against the final speech timing. Rev
 
 Driving shots use wheel roll derived from travelled distance. Small body heave and pitch provide suspension response. Camera tracking and roadside geometry use the same scene trajectory. Milestone cuts compress elapsed time and show speeds corresponding to the displayed 200, 220 and 240 mph stages. This editorial time compression is disclosed in the description.
 
+Word-level forced alignment identified a 0.12-second delay at 220 mph, a 0.21-second delay at 240 mph and a late 8,300 RPM graphic. The final mastering pass corrects these to the spoken word starts and refines caption boundaries. The final sound pass also matches the two visible tachometer curves and places the main shift clack at the gear-lever reach.
+
 ## Audio
 
 The original synthesized V12 sound uses six firing events per engine revolution, RPM changes, throttle lifts, mechanical shifts, wind, tyre noise and flyby Doppler and distance changes. The accompanying pulse score is original synthesis. Orus is the narrator. No Andy Wallace voice or dialogue is recreated.

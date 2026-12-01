@@ -44,17 +44,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     add(2.05,3.4,'Small','XP5  /  EHRA-LESSIEN  /  1998')
     add(4.9,7.8,'Small','CINEMATIC RECONSTRUCTION')
     add(5.05,7.8,'Display',r'{\fs54}7,500 RPM →\N8,300 RPM')
-    add(11.4,12.95,'Display','8,300 RPM')
-    add(13.03,13.95,'Display','200 MPH')
-    add(13.95,14.85,'Display','220 MPH')
-    add(14.85,15.8,'Display','240 MPH')
-    add(15.8,17.6,'Display',r'240.1 MPH\NWORLD RECORD')
-    add(15.8,17.6,'Small',r'{\pos(88,470)}TWO-WAY AVERAGE')
+    add(10.29,12.95,'Display','8,300 RPM')
+    add(13.05,13.83,'Display','200 MPH')
+    add(13.83,14.64,'Display','220 MPH')
+    add(14.64,15.93,'Display','240 MPH')
+    add(15.93,17.6,'Display',r'240.1 MPH\NWORLD RECORD')
+    add(15.93,17.6,'Small',r'{\pos(88,470)}TWO-WAY AVERAGE')
     cues=[
-        (0,1.9,'McLaren built a car so fast,'),(1.9,3.15,'its own engine limiter'),(3.15,4.71,'held it back.'),
-        (4.9,6.15,'So in 1998,'),(6.15,7.69,'they raised the limit.'),
-        (7.82,9.65,'Andy Wallace pushed its V12'),(9.65,12.8,'to 8,300 RPM.'),
-        (15.87,17.45,'A new world record.'),(17.62,19.8,r"And it didn't need\Na single turbo."),
+        (0,2.28,'McLaren built a car so fast,'),(2.31,3.72,'its own engine LIMITER'),(3.72,4.71,'held it back.'),
+        (4.96,6.25,'So in 1998,'),(6.42,7.69,'they raised the limit.'),
+        (7.88,9.8,'Andy Wallace pushed its V12'),(9.93,12.8,'to 8,300 RPM.'),
+        (15.93,17.45,'A new world record.'),(17.68,19.8,r"And it didn't need\Na single turbo."),
     ]
     for a,b,words in cues:add(a,b,'Caption',words)
     path.write_text(header+''.join(events))
@@ -63,7 +63,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 def soundtrack(voice,out):
     t=np.arange(round(DURATION*RATE))/RATE
     rng=np.random.default_rng(19980331)
-    rpm=np.interp(t,[0,.75,.82,2,4.7,4.9,7.7,7.8,9,9.15,11.3,11.45,13,15.7,17.7,20.8],[6500,7500,7200,7500,7500,1200,1400,5400,7600,5900,7900,6400,7600,8300,8100,7800])
+    rpm=np.interp(t,
+        [0,.4,2,4.7,4.9,7.7,7.8,8.4,8.5,11.15,11.23,11.3,13,13.05,13.83,14.64,15.93,17.68,20.8],
+        [6500,7000,7500,7500,1200,1400,5400,7200,5700,7900,6400,7000,8300,6917,7608,8300,8300,8300,8100])
+    # Match the animated instruments exactly during their two visible macro shots.
+    for left,right,low,high in [(.4,2,7000,7500),(11.3,13,7000,8300)]:
+        mask=(t>=left)&(t<right)
+        rpm[mask]=low+(high-low)*(t[mask]-left)/(right-left)
     doppler=np.ones_like(t)
     distance_gain=np.ones_like(t)
     for left,right,closest,speed,offset in [(0,.4,.069,75,3.0),(13,418/30,13.45,89.408,3.1)]:
@@ -82,7 +88,7 @@ def soundtrack(voice,out):
     gain*=distance_gain
     # Brief throttle lifts on gear changes, with short mechanical clacks.
     mechanical=np.zeros_like(t)
-    for at in (.8,9.08,11.38):
+    for at in (.35,8.45,11.23):
         env=np.exp(-np.maximum(t-at,0)*55)*(t>=at)
         gain*=1-.65*np.exp(-((t-at)/.055)**2)
         mechanical+=env*(rng.normal(0,.03,len(t))+np.sin(2*np.pi*170*t)*.03)
