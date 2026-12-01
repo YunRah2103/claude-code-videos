@@ -5,6 +5,7 @@ Check these collections and source loaders before building a vehicle or set. The
 | Path | Reusable asset |
 | --- | --- |
 | [vehicles/ferrari-f40](vehicles/ferrari-f40/) | Packed 1987 F40 master in Rosso Corsa with wheel, suspension, clamshell and pop-up lamp controls |
+| [vehicles/bugatti-veyron](vehicles/bugatti-veyron/) | Two-tone Veyron 16.4 coupé with a packed cockpit, poseable doors and independent wheel and suspension controls |
 | [vehicles/mclaren-f1](vehicles/mclaren-f1/) | Checksum-verified local build of Luis Lara’s 1994 road car with silver PBR materials, cabin, V12 bay and independent controls |
 | [vehicles/lamborghini-countach](vehicles/lamborghini-countach/) | Yellow LP400 Periscopio with a licensed exterior, authored tobacco cockpit and V12, and independent wheel and body controls |
 | [vehicles/porsche_959](vehicles/porsche_959/) | Licensed 1987 vehicle source lock, exact approved shaders and controls for wheel spin, steering, suspension and body placement |

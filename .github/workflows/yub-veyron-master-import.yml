@@ -1,0 +1,51 @@
+name: Install the YUB Veyron master
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub-veyron-master-import.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  install:
+    if: github.repository == 'YunRah2103/claude-code-videos' && github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build and verify the appendable Blender collection
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/veyron
+          binary=blender-4.3.2-linux-x64.tar.xz
+          vehicle=assets/vehicles/bugatti-veyron
+          for mirror in https://mirrors.dotsrc.org/blender https://ftp.halifax.rwth-aachen.de/blender https://download.blender.org; do
+            if curl -fsSL --retry 1 --max-time 120 "$mirror/release/Blender4.3/$binary" -o "out/$binary" &&
+                printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 "out/$binary" | sha256sum -c -; then
+              break
+            fi
+            rm -f "out/$binary"
+          done
+          tar -C out -xf "out/$binary"
+          curl -fsSL --retry 2 --max-time 120 \
+            https://huggingface.co/datasets/allenai/objaverse/resolve/556637099bf4fa79ea7b239d0d9c328b8a2e9ac8/glbs/000-040/f5e9b76a11604276aacd468c8332f4ea.glb \
+            -o out/veyron/veyron.glb
+          blender=out/blender-4.3.2-linux-x64/blender
+          "$blender" -b --python-exit-code 42 -P "$vehicle/asset.py" -- \
+            out/veyron/veyron.glb out/veyron/bugatti-veyron.blend
+          zstd -qdc out/veyron/bugatti-veyron.blend | zstd -q -T2 -13 --long=26 -o "$vehicle/bugatti-veyron.blend"
+          "$blender" -b "$vehicle/bugatti-veyron.blend" --python-exit-code 42 --python-expr \
+            'import bpy; c = bpy.data.collections["Bugatti Veyron 16.4 | YUB Master"]; assert c.asset_data and len(c.objects) >= 375; assert all(im.packed_file for im in bpy.data.images if im.source == "FILE")'
+          (cd "$vehicle" && sha256sum bugatti-veyron.blend > MASTER.sha256 && sha256sum -c MASTER.sha256)
+      - name: Commit the master to the requested branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/vehicles/bugatti-veyron/bugatti-veyron.blend assets/vehicles/bugatti-veyron/MASTER.sha256
+          git commit -m 'Install the packed Bugatti Veyron 16.4 master'
+          git push origin "HEAD:$GITHUB_REF"

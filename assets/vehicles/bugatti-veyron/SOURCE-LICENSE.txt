@@ -1,0 +1,21 @@
+Bugatti Veyron 16.4
+Author: Abdul.Hannan (https://sketchfab.com/Abdul.Hannan)
+Source: https://sketchfab.com/3d-models/bugatti-veyron-164-f5e9b76a11604276aacd468c8332f4ea
+Licence: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Archived Sketchfab glTF export (Objaverse, pinned revision):
+https://huggingface.co/datasets/allenai/objaverse/blob/556637099bf4fa79ea7b239d0d9c328b8a2e9ac8/glbs/000-040/f5e9b76a11604276aacd468c8332f4ea.glb
+
+The downloaded GLB's asset.extras contains the title, author, source link and
+CC-BY-4.0 identifier above. SOURCE.sha256 identifies those exact bytes.
+
+YUB changes: metre-scale normalization and hierarchy; two-tone paint;
+automotive glazing, tyres, brakes and lamp materials; mirrored wheel normal
+repair; independently controlled hubs and doors; additional dashboard,
+instruments, steering wheel, pedals, console and seat geometry.
+
+Credit for redistribution:
+"Bugatti Veyron 16.4" by Abdul.Hannan, CC BY 4.0, adapted by YUB.
+Include the source and licence links above.
