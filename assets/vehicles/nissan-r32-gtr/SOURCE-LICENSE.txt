@@ -1,0 +1,21 @@
+Source: Low poly Nissan Skyline GT-R VIII (R32)
+Author: W1ZZERZ (https://sketchfab.com/W1ZZERZ)
+Original: https://sketchfab.com/3d-models/low-poly-nissan-skyline-gt-r-viii-r32-f7865db326074f28a9f08e2b0a8b6540
+Licence: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+The bundled GLB is the unmodified Objaverse mirror of the Sketchfab export and
+contains the original title, author, source and licence in asset.extras.
+Mirror: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-028/f7865db326074f28a9f08e2b0a8b6540.glb
+
+Attribution for sharing the master or rendered media:
+Based on “Low poly Nissan Skyline GT-R VIII (R32)” by W1ZZERZ, CC BY 4.0.
+Model modified by YUB for Blender. Include the source and licence links above.
+
+YUB changes: scaled to the BNR32 road-car wheelbase, cleaned and rounded the
+exterior, rebuilt the PBR materials, tyres, alloys, brakes, rear lamp lenses
+and right-hand-drive cabin, added wheel and body controls and a fictional plate,
+and lit and rendered the result in the YUB warehouse.
+
+The CC licence applies to the artwork. Nissan and GT-R names identify the car.
