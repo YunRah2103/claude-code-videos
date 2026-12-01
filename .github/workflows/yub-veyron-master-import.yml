@@ -1,26 +1,32 @@
-name: Install the YUB Veyron master
+name: Render the YUB Veyron showcase
 on:
   push:
     branches: [ccr-e1faef6c-0xpkp7]
     paths: ['.github/workflows/yub-veyron-master-import.yml']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  install:
-    if: github.repository == 'YunRah2103/claude-code-videos' && github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103'
+  render:
+    if: github.repository == 'YunRah2103/claude-code-videos' && github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [0, 1, 16, 31, 46, 61, 76, 91, 106]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Build and verify the appendable Blender collection
+        with:
+          persist-credentials: false
+      - name: Prepare verified Blender and warehouse dependencies
         shell: bash
         run: |
           set -euo pipefail
+          sudo apt-get install -y -qq fonts-open-sans
           mkdir -p out/veyron
           binary=blender-4.3.2-linux-x64.tar.xz
-          vehicle=assets/vehicles/bugatti-veyron
           for mirror in https://mirrors.dotsrc.org/blender https://ftp.halifax.rwth-aachen.de/blender https://download.blender.org; do
             if curl -fsSL --retry 1 --max-time 120 "$mirror/release/Blender4.3/$binary" -o "out/$binary" &&
                 printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 "out/$binary" | sha256sum -c -; then
@@ -29,23 +35,64 @@ jobs:
             rm -f "out/$binary"
           done
           tar -C out -xf "out/$binary"
-          curl -fsSL --retry 2 --max-time 120 \
-            https://huggingface.co/datasets/allenai/objaverse/resolve/556637099bf4fa79ea7b239d0d9c328b8a2e9ac8/glbs/000-040/f5e9b76a11604276aacd468c8332f4ea.glb \
-            -o out/veyron/veyron.glb
+          (cd assets/vehicles/bugatti-veyron && sha256sum -c MASTER.sha256)
+          bash assets/materials/fetch-cinematic-textures.sh out/asset-cache warehouse
+      - name: Render assigned native frames or full-resolution stills
+        shell: bash
+        env:
+          FIRST: ${{ matrix.start }}
+        run: |
+          set -euo pipefail
           blender=out/blender-4.3.2-linux-x64/blender
-          "$blender" -b --python-exit-code 42 -P "$vehicle/asset.py" -- \
-            out/veyron/veyron.glb out/veyron/bugatti-veyron.blend
-          zstd -qdc out/veyron/bugatti-veyron.blend | zstd -q -T2 -13 --long=26 -o "$vehicle/bugatti-veyron.blend"
-          "$blender" -b "$vehicle/bugatti-veyron.blend" --python-exit-code 42 --python-expr \
-            'import bpy; c = bpy.data.collections["Bugatti Veyron 16.4 | YUB Master"]; assert c.asset_data and len(c.objects) >= 375; assert all(im.packed_file for im in bpy.data.images if im.source == "FILE")'
-          (cd "$vehicle" && sha256sum bugatti-veyron.blend > MASTER.sha256 && sha256sum -c MASTER.sha256)
-      - name: Commit the master to the requested branch
+          script=assets/vehicles/bugatti-veyron/showcase.py
+          if [[ "$FIRST" = 0 ]]; then
+            "$blender" -b -t "$(nproc)" --python-exit-code 42 -P "$script" -- \
+              stills out/asset-cache out/pictures --width 1600 --samples 36 > out/render.log 2>&1 ||
+              { tail -70 out/render.log; exit 1; }
+            test "$(find out/pictures -name '*.png' | wc -l)" -eq 3
+          else
+            "$blender" -b -t "$(nproc)" --python-exit-code 42 -P "$script" -- \
+              motion out/asset-cache out/pictures --width 960 --samples 10 --start "$FIRST" --end "$((FIRST+14))" > out/render.log 2>&1 ||
+              { tail -70 out/render.log; exit 1; }
+            test "$(find out/pictures -name '*.png' | wc -l)" -eq 15
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: veyron-render-${{ matrix.start }}
+          path: out/pictures/*.png
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  verify:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: veyron-render-*
+          path: frames
+          merge-multiple: true
+      - name: Encode and verify native 24 fps preview
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add assets/vehicles/bugatti-veyron/bugatti-veyron.blend assets/vehicles/bugatti-veyron/MASTER.sha256
-          git commit -m 'Install the packed Bugatti Veyron 16.4 master'
-          git push origin "HEAD:$GITHUB_REF"
+          sudo apt-get install -y -qq ffmpeg
+          test "$(find frames -name '[0-9][0-9][0-9][0-9].png' | wc -l)" -eq 120
+          mkdir -p deliverable
+          cp frames/[0-9][0-9]-*.png deliverable/
+          test "$(find deliverable -name '*.png' | wc -l)" -eq 3
+          name=YUB-Bugatti-Veyron-16.4-Preview.mp4
+          ffmpeg -v error -framerate 24 -start_number 1 -i frames/%04d.png -frames:v 120 \
+            -an -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart "deliverable/$name"
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames,duration \
+            -of json "deliverable/$name" | python3 -c 'import json,sys; v=json.load(sys.stdin)["streams"][0]; assert (v["width"],v["height"],v["r_frame_rate"],int(v["nb_frames"]),float(v["duration"]))==(960,540,"24/1",120,5.0),v'
+          (cd deliverable && sha256sum *.png *.mp4 > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: YUB-Bugatti-Veyron-16.4-Showcase
+          path: deliverable/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
