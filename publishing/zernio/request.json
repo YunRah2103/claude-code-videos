@@ -2,11 +2,11 @@
   "approval": "publish-to-tiktok-and-youtube",
   "production": {
     "version": 1,
-    "episode": "porsche-959-dakar",
+    "episode": "ferrari-f40-frenzy",
     "video": {
-      "member": "Yub-005-Porsche-959-Dakar.mp4",
-      "bytes": 63377335,
-      "sha256": "70ef85a9ad0bede8de0853c7915f22cb35bfe1449d2e3ea77a91d164f8930c88"
+      "member": "Yub-006-Ferrari-F40-RevC.mp4",
+      "bytes": 35533069,
+      "sha256": "1e595d0729d6def5fb1f6fd0050e67e3cc188aeab5ee40ce8b97b5198213d1a2"
     },
     "publish": {
       "accounts": {
@@ -14,8 +14,8 @@
         "youtube": "Yub_cars"
       },
       "captions": {
-        "tiktok": "Porsche came back to Dakar and made it look unfair. #porsche #porsche959 #dakar #rally #cartok",
-        "youtube": "None of Porsche's three 959s finished the 1985 Paris-Dakar Rally. One year later, all three made it home in first, second and sixth. Cinematic reconstruction with AI narration. Porsche 959 model by Luis Lara / Wire Wheels Club. Source: Porsche Newsroom, The history of the 911 Dakar.\n\n#porsche #porsche959 #dakar #rally #cartok #Shorts"
+        "tiktok": "A million pounds and you don't even get carpets 💀 #ferrari #f40 #supercars #cartok",
+        "youtube": "Ferrari originally envisaged approximately 400 F40s; demand exceeded expectations and about 1,311 were made. Nigel Mansell reportedly sold his F40 for £1 million in 1990. Cinematic reconstruction, not archival footage. F40 model adapted from Mahan Rasouli, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; source https://sketchfab.com/3d-models/1987-ferrari-f40-rigged-7a2befbe25b7437594b9d7b988f67312 . Sources: https://www.ferrarimotorcarsales.com/home/articles/ferrari-news-1/the-ferrari-f40-legacy ; https://www.wearecurated.com/inventory/1989-ferrari-f40-3bbf3 ; https://rmsothebys.com/auctions/lf20/lots/r0041-1990-ferrari-f40/ .\n\n#ferrari #f40 #supercars #cartok #Shorts"
       },
       "tiktok": {
         "allow_comment": true,
@@ -26,12 +26,12 @@
       "youtube": {
         "madeForKids": false,
         "containsSyntheticMedia": true,
-        "title": "How Porsche Went From Zero Finishers to a Dakar 1–2"
+        "title": "Why This Ferrari Sold for £1 Million in 1990"
       }
     }
   },
   "source": {
-    "artifact_id": 15325072796
+    "artifact_id": 15466202812
   },
-  "scheduled_for": "2026-11-29T19:30:00+00:00"
+  "scheduled_for": "2026-12-01T13:20:00+00:00"
 }
