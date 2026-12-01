@@ -1,0 +1,44 @@
+name: YUB 007 McLaren F1 Orus take
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - '.github/workflows/yub007-voice.yml'
+      - 'videos/mclaren-f1-record/narration.json'
+permissions:
+  contents: read
+jobs:
+  narration:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103' && github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+      GEMINI_TTS_VOICE: Orus
+      SCRIPT: videos/mclaren-f1-record/narration.json
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: voice
+        run: echo "key=$(python3 -m tools.yub_narration key "$SCRIPT")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: cache
+        with:
+          path: out/.gemini-tts/${{ steps.voice.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.voice.outputs.key }}
+      - name: Generate the single continuous Orus take
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 -m tools.yub_narration generate "$SCRIPT" --output out/orus-raw.wav
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: out/.gemini-tts/${{ steps.voice.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.voice.outputs.key }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub007-orus
+          path: out/orus-raw.wav
+          if-no-files-found: error
+          retention-days: 7
