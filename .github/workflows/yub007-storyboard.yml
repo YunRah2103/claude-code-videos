@@ -1,0 +1,57 @@
+name: YUB 007 source preflight and storyboard
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - '.github/workflows/yub007-storyboard.yml'
+permissions:
+  contents: read
+jobs:
+  storyboard:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source availability
+        run: python3 videos/mclaren-f1-record/fetch_assets.py out/source
+      - name: Install rendering tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libxkbcommon0 libsm6 libxfixes3 fonts-open-sans
+          mkdir -p out
+          curl -fsSL --max-time 180 https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o out/blender.tar.xz
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 out/blender.tar.xz | sha256sum -c -
+          tar -xf out/blender.tar.xz -C out
+          npm install --prefix out/gltf @gltf-transform/core @gltf-transform/extensions meshoptimizer three sharp
+          cp assets/characters/pit-crew/convert.mjs out/gltf/convert.mjs
+          cp out/gltf/node_modules/three/examples/jsm/libs/basis/basis_transcoder.js out/gltf/basis.cjs
+          node out/gltf/convert.mjs out/source/pit-crew.glb out/crew.glb "$PWD/out/gltf/basis.cjs" "$PWD/out/gltf/node_modules/three/examples/jsm/libs/basis/basis_transcoder.wasm"
+          out/blender-4.3.2-linux-x64/blender -b -t 4 --python-exit-code 42 -P assets/vehicles/mclaren-f1/wire_wheels.py -- out/source/013_94_mclaren_f1_wwc.zip out/mclaren-f1-private.blend >out/build.log 2>&1
+      - name: Render storyboard frames
+        run: |
+          python3 - <<'PY' >out/shots.txt
+          import sys
+          sys.path.insert(0,'videos/mclaren-f1-record')
+          import ast
+          tree=ast.parse(open('videos/mclaren-f1-record/film.py').read())
+          shots=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='SHOTS' for t in n.targets))
+          for shot,(first,last,kind) in enumerate(shots):
+              print(shot,(first+last)//2)
+          PY
+          while read -r shot frame; do
+            out/blender-4.3.2-linux-x64/blender -b -t 4 --python-exit-code 42 -P videos/mclaren-f1-record/film.py -- --crew out/crew.glb --shot "$shot" --first "$frame" --last "$((frame+1))" --width 360 --samples 16 --out out/storyboard >"out/shot-$shot.log" 2>&1
+          done <out/shots.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub007-storyboard
+          path: out/storyboard/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: yub007-diagnostics
+          path: out/*.log

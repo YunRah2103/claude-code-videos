@@ -23,12 +23,19 @@ def build(length=2400):
             box('Steel safety rail',(side*7,-length/2,z),(.11,length,.21),concrete)
         for y in range(20,-length,-12):
             box('Barrier support',(side*7,y,.43),(.15,.2,.84),concrete)
-        for y in range(35,-length,-10):
-            x=side*rng.uniform(15,40)
-            h=rng.uniform(9,17)
-            pipe('Tree trunk',(x,y,0),(x,y,h),.19,bark,vertices=8)
-            trees.append((x,y,0,h))
-    pine_grove(leaves[1], trees)
+        for y in range(35,-length,-8):
+            for row in range(3):
+                x=side*(13+row*9+rng.uniform(-2,2))
+                trees.append((x,y+rng.uniform(-3,3),0,rng.uniform(10,18)))
+    prototype=pine_grove(leaves[1],[(0,0,0,12)])
+    prototype.hide_render=True
+    for x,y,z,height in trees:
+        instance=bpy.data.objects.new('Forest evergreen',prototype.data)
+        bpy.context.collection.objects.link(instance)
+        instance.location=(x,y,z)
+        instance.scale=(height/12,)*3
+        instance.rotation_euler.z=rng.random()*math.tau
+        pipe('Tree trunk',(x,y,0),(x,y,height*.75),.17,bark,vertices=6)
     for y in range(20,-length,-12):
         for x in (-2,2):
             box('Lane marking',(x,y,.004),(.12,4,.008),white)

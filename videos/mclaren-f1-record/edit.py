@@ -1,0 +1,127 @@
+"""Finish YUB 007 with original V12 synthesis, original score and speech captions."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import wave
+import numpy as np
+from scipy.signal import butter, sosfilt
+
+FPS=30
+FRAMES=624
+DURATION=FRAMES/FPS
+RATE=48000
+
+
+def run(*args):
+    subprocess.run([str(a) for a in args],check=True)
+
+
+def stamp(seconds):
+    n=round(seconds*100)
+    return f'{n//360000}:{n//6000%60:02d}:{n//100%60:02d}.{n%100:02d}'
+
+
+def captions(path):
+    header='''[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,Open Sans,48,&H00FFFFFF,&H00FFFFFF,&H00131313,&H50000000,-1,0,0,0,100,100,0,0,1,2.5,1,2,100,150,410,1
+Style: Display,Open Sans,69,&H00FFFFFF,&H00FFFFFF,&H00131313,&H00000000,-1,0,0,0,100,100,-1,0,1,1.7,1,7,85,150,260,1
+Style: Small,Open Sans,27,&H00E3E3E3,&H00FFFFFF,&H00202020,&H00000000,0,0,0,0,100,100,1,0,1,1,0,7,85,150,185,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+'''
+    events=[]
+    def add(a,b,style,words):
+        events.append(f'Dialogue: 0,{stamp(a)},{stamp(b)},{style},,0,0,0,,{words}\n')
+    add(0,.8,'Display',r"THE ENGINE\NWASN'T THE LIMIT.")
+    add(.8,2.05,'Display',r'THE SOFTWARE WAS.')
+    add(2.05,3.4,'Small','XP5  /  EHRA-LESSIEN  /  1998')
+    add(4.9,7.8,'Small','CINEMATIC RECONSTRUCTION')
+    add(5.05,7.8,'Display',r'7,500 RPM → 8,300 RPM')
+    add(11.4,12.95,'Display','8,300 RPM')
+    add(13.03,13.95,'Display','200 MPH')
+    add(13.95,14.85,'Display','220 MPH')
+    add(14.85,15.8,'Display','240 MPH')
+    add(15.8,17.6,'Display',r'240.1 MPH\NWORLD RECORD')
+    add(15.8,17.6,'Small',r'{\pos(88,470)}TWO-WAY AVERAGE')
+    cues=[
+        (0,1.9,'McLaren built a car so fast,'),(1.9,3.15,'its own engine limiter'),(3.15,4.71,'held it back.'),
+        (4.9,6.15,'So in 1998,'),(6.15,7.69,'they raised the limit.'),
+        (7.82,9.65,'Andy Wallace pushed its V12'),(9.65,12.8,'to 8,300 RPM.'),
+        (15.87,17.45,'A new world record.'),(17.62,19.8,"And it didn't need a single turbo."),
+    ]
+    for a,b,words in cues:add(a,b,'Caption',words)
+    path.write_text(header+''.join(events))
+
+
+def soundtrack(voice,out):
+    t=np.arange(round(DURATION*RATE))/RATE
+    rng=np.random.default_rng(19980331)
+    rpm=np.interp(t,[0,.75,.82,2,4.7,4.9,7.7,7.8,9,9.15,11.3,11.45,13,15.7,17.7,20.8],[6500,7500,7200,7500,7500,1200,1400,5400,7600,5900,7900,6400,7600,8300,8100,7800])
+    phase=np.cumsum(rpm/10)/RATE*2*np.pi
+    engine=np.zeros_like(t)
+    for h in range(1,12):
+        engine+=np.sin(h*phase+.12*np.sin(phase*.5))/(h**1.27)
+    engine=np.tanh(engine*1.4)
+    engine=sosfilt(butter(2,1600,fs=RATE,output='sos'),engine)
+    gain=np.interp(t,[0,.6,1.8,4.9,7.7,8,15.7,17.5,19.8,20.8],[.18,.2,.1,.015,.015,.12,.2,.13,.3,.3])
+    # Brief throttle lifts on gear changes, with short mechanical clacks.
+    mechanical=np.zeros_like(t)
+    for at in (.8,9.08,11.38):
+        env=np.exp(-np.maximum(t-at,0)*55)*(t>=at)
+        gain*=1-.65*np.exp(-((t-at)/.055)**2)
+        mechanical+=env*(rng.normal(0,.03,len(t))+np.sin(2*np.pi*170*t)*.03)
+    wind=sosfilt(butter(2,[100,4200],btype='bandpass',fs=RATE,output='sos'),rng.normal(0,1,len(t)))
+    wind*=np.interp(t,[0,4.9,7.7,15.7,20.8],[.022,.003,.003,.045,.04])
+    # Original restrained pulse score, with a dropout for the final V12 payoff.
+    score=np.zeros_like(t)
+    for beat in np.arange(0,DURATION,.42):
+        env=np.exp(-np.maximum(t-beat,0)*11)*(t>=beat)
+        score+=.035*env*np.sin(2*np.pi*55*t)
+    for f in [55,82.4069,110,164.8138]:
+        score+=.006*np.sin(2*np.pi*f*t)*np.minimum(t/15,1)
+    score*=np.interp(t,[0,12,15.3,15.8,17.6,19.8,20.8],[.4,1,.7,.12,.3,0,0])
+    raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(voice),'-f','f32le','-ac','1','-ar',str(RATE),'-'])
+    narration=np.frombuffer(raw,np.float32).astype(np.float64)
+    narration=np.pad(narration,(0,max(0,len(t)-len(narration))))[:len(t)]
+    speech_peak=np.max(np.abs(narration))
+    if speech_peak<.001:raise ValueError('Narration is silent')
+    narration*=.65/speech_peak
+    duck=1-.45*np.minimum(np.abs(narration)*5,1)
+    bed=(engine*gain+wind+score+mechanical)*duck
+    mix=np.column_stack([narration+bed,narration+np.roll(bed,13)])
+    mix*=min(1,.89/np.max(np.abs(mix)))
+    with wave.open(str(out),'wb') as wav:
+        wav.setparams((2,2,RATE,0,'NONE','not compressed'))
+        wav.writeframes((mix*32767).astype('<i2').tobytes())
+
+
+def encode(frames,picture):
+    run('ffmpeg','-v','error','-y','-framerate',FPS,'-start_number',0,'-i',str(frames/'%04d.png'),'-frames:v',FRAMES,'-c:v','libx264','-crf',17,'-preset','medium','-pix_fmt','yuv420p',picture)
+
+
+def finish(picture,voice,out):
+    out.parent.mkdir(parents=True,exist_ok=True)
+    ass=out.parent/'titles.ass'
+    sound=out.parent/'mix.wav'
+    captions(ass)
+    soundtrack(voice,sound)
+    run('ffmpeg','-v','error','-y','-i',picture,'-i',sound,'-vf',f'ass={ass}',
+        '-af','loudnorm=I=-14:TP=-1.0:LRA=8','-c:v','libx264','-crf',17,'-preset','medium',
+        '-pix_fmt','yuv420p','-c:a','aac','-b:a','320k','-ar',48000,'-movflags','+faststart','-t',DURATION,out)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    sub=p.add_subparsers(dest='command',required=True)
+    a=sub.add_parser('encode');a.add_argument('frames',type=Path);a.add_argument('picture',type=Path)
+    a=sub.add_parser('finish');a.add_argument('picture',type=Path);a.add_argument('voice',type=Path);a.add_argument('out',type=Path)
+    args=p.parse_args()
+    if args.command=='encode':encode(args.frames,args.picture)
+    else:finish(args.picture,args.voice,args.out)
