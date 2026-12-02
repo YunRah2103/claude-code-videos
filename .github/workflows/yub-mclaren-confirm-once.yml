@@ -1,4 +1,4 @@
-name: Check if McLaren can be safely replaced for 9 pm
+name: Dry-run validation of UK TikTok soundtrack
 on:
   push:
     branches: [ccr-e1faef6c-0xpkp7]
@@ -44,4 +44,29 @@ jobs:
                   if parsed.scheme == "https" and parsed.netloc in allowed[platform]:
                       result["url"] = parsed._replace(query="", fragment="").geturl()
               print("YUB_READBACK " + json.dumps(result))
+          from publishing.zernio.manifest import WorkflowError
+          tiktok = next(p for p in post["platforms"] if p["platform"] == "tiktok")
+          account = tiktok["accountId"]
+          if isinstance(account, dict):
+              account = account.get("_id") or account.get("id")
+          media = post.get("mediaItems") or []
+          prior_url = next((a.get("url") for a in media if a.get("type") == "video"), None)
+          if not prior_url:
+              print("YUB_VALIDATE_NO_PRIOR_VIDEO")
+              raise SystemExit(0)
+          payload = {"content": post.get("content") or "McLaren F1",
+              "mediaItems": [{"type": "video", "url": prior_url}],
+              "platforms": [{"platform": "tiktok", "accountId": account,
+                  "platformSpecificData": {"tiktokSettings": {
+                      "musicSoundInfo": {"musicSoundId": "7496462636009506833",
+                                         "musicSoundVolume": 15},
+                      "videoOriginalSoundVolume": 100}}}],
+              "tiktokSettings": {"privacy_level": "PUBLIC_TO_EVERYONE",
+                                 "allow_comment": True, "allow_duet": False, "allow_stitch": False}}
+          try:
+              result = api(ZERNIO, "/tools/validate/post", method="POST", payload=payload)
+          except WorkflowError as e:
+              print("YUB_VALIDATOR_REJECTED " + str(e).splitlines()[0][:200])
+              raise SystemExit(0)
+          print("YUB_VALIDATE " + json.dumps({k: result.get(k) for k in ("valid", "success", "errors", "warnings")})[:2000])
           PY
