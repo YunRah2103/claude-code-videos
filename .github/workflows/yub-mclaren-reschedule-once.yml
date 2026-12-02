@@ -29,7 +29,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $BEFORE"
-          test "$(git diff --name-status --no-renames "$BEFORE" "$GITHUB_SHA")" = "$(printf 'A\t.github/workflows/yub-mclaren-reschedule-once.yml')"
+          test "$(git diff --name-status --no-renames "$BEFORE" "$GITHUB_SHA")" = "$(printf 'M\t.github/workflows/yub-mclaren-reschedule-once.yml')"
       - name: Move the existing post and verify both destinations
         env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
@@ -53,7 +53,12 @@ jobs:
 
           def read_exact():
               payload = api(ZERNIO, path)
-              return payload.get("post", payload)
+              post = payload.get("post", payload.get("data", payload))
+              for platform in post.get("platforms", []):
+                  account = platform.get("accountId")
+                  if isinstance(account, dict):
+                      platform["accountId"] = account.get("_id") or account.get("id")
+              return post
 
           def at(post, when):
               def stamp(value):
@@ -82,6 +87,11 @@ jobs:
                       "The original hash did not resolve to the expected existing post.")
               post = read_exact()
               entries = post["platforms"]
+              report("Preflight: id_match=%s root_status=%s destinations_match=%s states=%s" % (
+                  post.get("_id") == post_id, post.get("status"),
+                  {p["platform"]: p["accountId"] for p in entries} == targets,
+                  ",".join(p["platform"] + ":" + str(p.get("status")) for p in entries),
+              ))
               require(post.get("_id") == post_id and post.get("status") == "scheduled"
                       and len(entries) == 2
                       and {p["platform"]: p["accountId"] for p in entries} == targets,
