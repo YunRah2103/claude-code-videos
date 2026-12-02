@@ -1,0 +1,112 @@
+name: Move the existing McLaren release to the requested time
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: [".github/workflows/yub-mclaren-reschedule-once.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: yub-mclaren-release-time-move
+  cancel-in-progress: false
+jobs:
+  reschedule:
+    if: >-
+      github.repository == 'YunRah2103/claude-code-videos' &&
+      github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' &&
+      github.actor == 'YunRah2103' &&
+      github.triggering_actor == 'YunRah2103' &&
+      github.event.sender.id == 239020443 &&
+      !github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify this is a single-file time-change request
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $BEFORE"
+          test "$(git diff --name-status --no-renames "$BEFORE" "$GITHUB_SHA")" = "$(printf 'A\t.github/workflows/yub-mclaren-reschedule-once.yml')"
+      - name: Move the existing post and verify both destinations
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          from publishing.zernio.publish import (
+              ZERNIO, account_id, api, find_post, london_time, report,
+              require_future, verify_schedule,
+          )
+          from publishing.zernio.manifest import WorkflowError, require, validate
+
+          digest = "104e4acb831d2cad76244f2c8a2142aac0ecd039d48110cc3816fe3148f9d289"
+          post_id = "6b1071affb8131e536ff37f9"
+          old = london_time("2026-12-03T19:00:00+00:00")
+          new = london_time("2026-12-02T20:00:00+00:00")
+          path = f"/posts/{post_id}"
+
+          def read_exact():
+              payload = api(ZERNIO, path)
+              return payload.get("post", payload)
+
+          def at(post, when):
+              def stamp(value):
+                  t = datetime.fromisoformat(value)
+                  return t.tzinfo is not None and t.astimezone(UTC) == when.astimezone(UTC)
+              root = post.get("scheduledFor")
+              return bool(root and stamp(root) and all(
+                  stamp(p.get("scheduledFor") or root) for p in post["platforms"]
+              ))
+
+          try:
+              request = json.loads(Path("publishing/zernio/request.json").read_text())
+              production = request["production"]
+              validate(production)
+              require(
+                  request["approval"] == "publish-to-tiktok-and-youtube"
+                  and production["video"]["sha256"] == digest
+                  and request["source"] == {"artifact_id": 15642833626}
+                  and london_time(request["scheduled_for"]) == old,
+                  "Existing request does not match the approved asset and original time.",
+              )
+              targets = {platform: account_id(platform, selector)
+                         for platform, selector in production["publish"]["accounts"].items()}
+              matched = find_post(digest)
+              require(matched and matched.get("_id") == post_id,
+                      "The original hash did not resolve to the expected existing post.")
+              post = read_exact()
+              entries = post["platforms"]
+              require(post.get("_id") == post_id and post.get("status") == "scheduled"
+                      and len(entries) == 2
+                      and {p["platform"]: p["accountId"] for p in entries} == targets,
+                      "Expected the original scheduled post with exactly the two YUB accounts.")
+              if at(post, new):
+                  verify_schedule(post, new, targets)
+                  report("New schedule already verified; no change was requested.")
+                  raise SystemExit(0)
+              require(at(post, old) and all(p.get("status") == "pending"
+                      and not p.get("platformPostId") and not p.get("platformPostUrl")
+                      and not p.get("publishedAt") for p in entries),
+                      "At least one destination has moved or begun publication; no change was requested.")
+              require_future(new)
+              try:
+                  api(ZERNIO, path, method="PUT",
+                      payload={"scheduledFor": new.isoformat(), "timezone": "Europe/London"})
+              except WorkflowError as error:
+                  report(f"Time change returned an error; checking the same post without retry: {error}")
+              after = read_exact()
+              require(after.get("_id") == post_id, "Schedule read-back returned a different post.")
+              if at(after, old):
+                  raise WorkflowError("Both destinations still show the original schedule.")
+              verify_schedule(after, new, targets)
+              report("Verified the new schedule on the same Zernio post; no new post or upload was created.")
+          except (WorkflowError, KeyError, TypeError, ValueError, AttributeError) as error:
+              report(str(error) if isinstance(error, WorkflowError) else "Unable to verify the schedule safely.")
+              raise SystemExit(1)
+          PY
