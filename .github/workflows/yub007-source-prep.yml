@@ -1,0 +1,56 @@
+name: YUB 007 encrypted source preparation
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub007-source-prep.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch pinned author sources for the render workspace
+        run: python3 videos/mclaren-f1-record/fetch_assets.py out/source
+      - name: Protect restricted geometry with the render workspace public key
+        run: |
+          cat > out/recipient.crt <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEJTCCAo2gAwIBAgIUfYz8u6xMQ//xn+j15bGBwXrvr7QwDQYJKoZIhvcNAQEL
+          BQAwIjEgMB4GA1UEAwwXWVVCMDA3IHJlbmRlciB3b3Jrc3BhY2UwHhcNMjYxMjAy
+          MTE0MzAzWhcNMjYxMjA0MTE0MzAzWjAiMSAwHgYDVQQDDBdZVUIwMDcgcmVuZGVy
+          IHdvcmtzcGFjZTCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAK7qiJnQ
+          eZ+w8Ov4H8eKJ5qEZtJtAe6YvkSH0E/odHwV8kvZQA0Qk6FUKvWhVo4CxVYormNN
+          CBXSFo/V+qXsXCBGsHMKqgQXUFUOrg++dD1cmqSvzXbd5klT2VSR959oKOFY/jlZ
+          MmR0XlFvWfW5/BCAfipm4hqFPNfswPknrlVLwVk/2+EcdkqvTkbM3W4HTnkMcCSP
+          wfaovw23DEO0KYi49x5IKbJ+p/H7xIuwCxeIx3A6dxv4XY1CDe98MPX2aepkhe0c
+          BdAsV5jRwoC2CBJ00nibEv9mhLXJjXl9sx6sUV2zPEfNDc0u23S5IJy9QszX20gi
+          El1c+fbirEHveRA4UKHo0ot2W+c+G8ww5lJXPYVeNOU6MZ1YIZSzH3iE+tBFhiuk
+          iEXpATM4vWEQupw0WexHFsLAHk+3Ka1xd8ddNiJijjsvWlWlNHYh3kH6UQ5/mxmj
+          3pF6Gzax0W8KKKVgCsHbOZnuJNgisHb/r1bo8fu2i3yHAHON/z+WunNqPwIDAQAB
+          o1MwUTAdBgNVHQ4EFgQUAZUS2JpMABE6lKByKhxs4hurbfEwHwYDVR0jBBgwFoAU
+          AZUS2JpMABE6lKByKhxs4hurbfEwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0B
+          AQsFAAOCAYEATOI7cZc03FS+IlL/aQZwt2C+UTIKyoK6glUIXsHkw5aIlS6Ox7H/
+          PDpF5Pm0qbnYSWhE4d8Ii+AuOautJ9M7eY5SndHAeGW+7Q6RU2NbARnDJAygIHxk
+          r+wgTUpJSZeQItHL7si0cudL5BpgcNfk1psww9Sk3RASpZhbANvgoPEObogEBFN9
+          v0G5x9lqkVAsSaNv7dmz1vVURNLnEfUtRTgXSIdGXW91e2H9ppPqfc0qUuYXF6RU
+          0msOnXnJvQunT0SIErSwr91cnUTcmYH+mlcFS59qSDrbMz5dMLa+nbus7YZNc7P8
+          POa2XDHjIZWes81ndppgQuK7EK2l+XUlgSi+KxPs+wLMwlIYG4CxfhlFZX69tJjJ
+          tBKxfmYFvIl8dkpOQ778CP/hzm+gKkSU3P7YyJUW03b0wVw3PeXlRfQdLl1g6mvq
+          57f9D/5SqLGs4/yj57dQzitV/rHDOuHETe4fw6V0CEHWQveqqGFiKUte5vTK5D5X
+          l5NWCTU5IK1q
+          -----END CERTIFICATE-----
+          CERT
+          tar -czf out/sources.tar.gz -C out/source .
+          openssl cms -encrypt -binary -aes-256-cbc -in out/sources.tar.gz -out out/yub007-sources.cms -outform DER out/recipient.crt
+          rm out/sources.tar.gz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub007-workspace-sources-encrypted
+          path: out/yub007-sources.cms
+          retention-days: 1
+          compression-level: 0
