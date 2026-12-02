@@ -1,0 +1,170 @@
+name: YUB 007 Revision B reviewed master
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - '.github/workflows/yub007-revb-finish.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: yub007-revb-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    outputs:
+      cuts: ${{ steps.cuts.outputs.cuts }}
+      reuse: ${{ steps.cuts.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: cuts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import ast,json,os
+          from urllib.request import Request,urlopen
+          req=Request('https://api.github.com/repos/YunRah2103/claude-code-videos/actions/runs/46877100114/artifacts?per_page=100',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          artifacts=json.load(urlopen(req))['artifacts']
+          cached={int(a['name'].removeprefix('yub007-revb-cut-')) for a in artifacts if a['name'].startswith('yub007-revb-cut-') and not a['expired']}
+          tree=ast.parse(open('videos/mclaren-f1-record/film_revb.py').read())
+          shots=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='SHOTS' for t in n.targets))
+          cuts=[];reuse=[]
+          for shot,(first,last,kind) in enumerate(shots):
+              if kind=='rpm':continue
+              for chunk in range(first,last,8):
+                  end=min(chunk+8,last)
+                  if chunk in cached and kind!='shift':
+                      reuse.append(chunk)
+                  else:
+                      size=4 if kind in ('workshop','decision','shift','pov') else 8
+                      for start in range(chunk,end,size):cuts.append(dict(shot=shot,first=start,last=min(start+size,end)))
+          print('cuts='+json.dumps(cuts,separators=(',',':')))
+          print('reuse='+json.dumps(reuse,separators=(',',':')))
+          PY
+  pictures:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.cuts) }}
+    env:
+      SHOT: ${{ matrix.shot }}
+      FIRST: ${{ matrix.first }}
+      LAST: ${{ matrix.last }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Retrieve checksum-verified author assets
+        run: |
+          python3 videos/mclaren-f1-record/fetch_assets.py out/source
+          bash assets/materials/fetch-cinematic-textures.sh out/asset-cache road
+      - name: Install the pinned renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libxkbcommon0 libsm6 libxfixes3 fonts-open-sans
+          curl -fsSL --retry 1 --max-time 180 https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o out/blender.tar.xz
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 out/blender.tar.xz | sha256sum -c -
+          tar -xf out/blender.tar.xz -C out
+          npm install --prefix out/gltf @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 meshoptimizer@1.3.0 three@0.187.0 sharp@0.35.6
+          cp assets/characters/pit-crew/convert.mjs out/gltf/convert.mjs
+          cp out/gltf/node_modules/three/examples/jsm/libs/basis/basis_transcoder.js out/gltf/basis.cjs
+          node out/gltf/convert.mjs out/source/pit-crew.glb out/crew.glb "$PWD/out/gltf/basis.cjs" "$PWD/out/gltf/node_modules/three/examples/jsm/libs/basis/basis_transcoder.wasm"
+      - name: Build the private master and render every native frame
+        run: |
+          out/blender-4.3.2-linux-x64/blender -b -t 4 --python-exit-code 42 -P assets/vehicles/mclaren-f1/wire_wheels.py -- out/source/013_94_mclaren_f1_wwc.zip out/mclaren-f1-private.blend >out/build.log 2>&1
+          out/blender-4.3.2-linux-x64/blender -b -t 4 --python-exit-code 42 -P videos/mclaren-f1-record/film_revb.py -- --crew out/crew.glb --shot "$SHOT" --first "$FIRST" --last "$LAST" --width 1080 --samples 32 --out out/frames >out/render.log 2>&1
+          mkdir -p out/part
+          printf -v output 'out/part/%04d.mp4' "$FIRST"
+          ffmpeg -v error -y -framerate 30 -start_number "$FIRST" -i out/frames/%04d.png -frames:v "$((LAST-FIRST))" -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p "$output"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub007-revb-reviewed-cut-${{ matrix.first }}
+          path: out/part/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: yub007-revb-error-${{ matrix.first }}
+          path: out/*.log
+          retention-days: 3
+  master:
+    needs: [prepare, pictures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: yub007-revb-reviewed-cut-*
+          path: out/parts
+          merge-multiple: true
+      - name: Retrieve completed native segments from the preceding render
+        if: needs.prepare.outputs.reuse != '[]'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: 46877100114
+          github-token: ${{ github.token }}
+          pattern: yub007-revb-cut-*
+          path: out/cached-parts
+          merge-multiple: true
+      - name: Retain only the inspected unchanged segments
+        env:
+          REUSE: ${{ needs.prepare.outputs.reuse }}
+        run: |
+          python3 - <<'PY'
+          import os,json,shutil
+          from pathlib import Path
+          for first in json.loads(os.environ['REUSE']):
+              name=f'{first:04d}.mp4'
+              shutil.copy2(Path('out/cached-parts')/name,Path('out/parts')/name)
+          PY
+      - name: Assemble picture, original V12 sound design, score and captions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-open-sans
+          python3 -m pip install numpy scipy
+          gh run download 46738899397 --name yub007-orus --dir out/speech
+          for first in 339 355 371 387; do
+            gh run download 46749415803 --name "yub007-cut-$first" --dir out/parts
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          Path('out/concat.txt').write_text(''.join("file '"+str(p.resolve())+"'\n" for p in sorted(Path('out/parts').glob('*.mp4'))))
+          PY
+          ffmpeg -v error -y -f concat -safe 0 -i out/concat.txt -c copy out/picture.mp4
+          python3 videos/mclaren-f1-record/edit_revb.py finish out/picture.mp4 out/speech/orus-raw.wav out/Yub-007-McLaren-F1-RevB.mp4
+      - name: Verify the exact exported file
+        run: |
+          python3 videos/mclaren-f1-record/qa.py out/Yub-007-McLaren-F1-RevB.mp4 out/qa.json
+          mkdir -p out/review
+          ffmpeg -v error -i out/Yub-007-McLaren-F1-RevB.mp4 -vf fps=1,scale=270:480 out/review/%02d.png
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub007-revb-reviewed-qa
+          path: |
+            out/qa.json
+            out/review/
+            out/picture.mp4
+            out/titles.ass
+            out/mix.wav
+          retention-days: 7
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: mclaren-f1-record
+          video: out/Yub-007-McLaren-F1-RevB.mp4

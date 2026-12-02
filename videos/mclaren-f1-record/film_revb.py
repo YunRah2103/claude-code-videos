@@ -200,9 +200,12 @@ def build(args,kind,start=0):
         scene.node_tree.links.new(factor.outputs[0],blend.inputs[0])
         scene.node_tree.links.new(layer.outputs['Image'],blend.inputs[1])
         scene.node_tree.links.new(blend.outputs[0],output.inputs[0])
-        driver,anchor=crew(args.crew,'Helmeted central driver',(0,.35,0),root,True)
+        driver,anchor=crew(args.crew,'Helmeted central driver',(0,.03 if kind=='shift' else .35,0),root,True)
         rigs=[driver]
         environment.restyle_driver(driver)
+        if kind=='shift':
+            for side,x in [('L',.21),('R',-.21)]:
+                bpy.data.objects['Helmeted central driver hand_'+side+' target'].location=(x,-.49,.79)
         cabin=area('Driver cabin fill',(.3,.12,1.02),(0,.35,.78),12,(.9,.95,1),.60,.50)
         cabin.parent=root
     view=camera('XP5 '+kind,40,6.3)
@@ -254,7 +257,8 @@ def animate(args,kind,start,stop):
         if kind=='shift':
             hand=bpy.data.objects['Helmeted central driver hand_R target']
             reach=math.sin(math.pi*min(max(local/1.2,0),1))**2
-            hand.location=(-.21-.13*reach,-.75+.3*reach,.83-.15*reach)
+            # Fit the curled finger centre to the visible existing gear knob (-.25, -.50, .52).
+            hand.location=Vector((-.21,-.49,.79)).lerp(Vector((-.29836,-.48104,.58097)),reach)
             hand.keyframe_insert('location',frame=f)
         if kind in ('workshop','decision'):
             environment.animate_engineers(rigs,local,f)
