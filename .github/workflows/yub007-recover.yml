@@ -10,7 +10,7 @@ permissions:
   actions: read
 concurrency:
   group: yub007-recover-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   prepare:
     if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
@@ -28,7 +28,7 @@ jobs:
           tree=ast.parse(open('videos/mclaren-f1-record/film.py').read())
           shots=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='SHOTS' for t in n.targets))
           cuts=[]
-          for shot,first,last in [(2,60,92),(6,234,266),(11,418,446)]:
+          for shot,first,last in [(2,60,102),(4,147,192),(5,192,234),(6,234,270),(11,418,446)]:
               for start in range(first,last,4):
                   cuts.append(dict(shot=shot,first=start,last=min(start+4,last)))
           print('cuts='+json.dumps(cuts,separators=(',',':')))
@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 20
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.cuts) }}
     env:
@@ -104,7 +104,7 @@ jobs:
           run-id: 46749415803
           github-token: ${{ github.token }}
           pattern: yub007-cut-*
-          path: out/parts
+          path: out/original
           merge-multiple: true
       - name: Assemble picture, original V12 sound design, score and captions
         run: |
@@ -114,6 +114,12 @@ jobs:
           gh run download 46738899397 --name yub007-orus --dir out/speech
           python3 - <<'PY'
           from pathlib import Path
+          import shutil
+          human=[(60,102),(147,270),(418,446)]
+          for part in Path('out/original').glob('*.mp4'):
+              first=int(part.stem)
+              if not any(a<=first<b for a,b in human):
+                  shutil.copy2(part,Path('out/parts')/part.name)
           Path('out/concat.txt').write_text(''.join("file '"+str(p.resolve())+"'\n" for p in sorted(Path('out/parts').glob('*.mp4'))))
           PY
           ffmpeg -v error -y -f concat -safe 0 -i out/concat.txt -c copy out/picture.mp4

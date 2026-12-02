@@ -26,6 +26,10 @@ The original synthesized V12 sound uses six firing events per engine revolution,
 
 The initial unmastered mix measured approximately −14 LUFS integrated and −2.1 dBTP. The final export uses a −14 LUFS loudness target and a −1 dBTP limiter target. The exact exported file is checked separately using `qa.py`.
 
+## Human pose correction
+
+Native close-ups revealed an overextended arm silhouette. The final recovery pass disables IK stretching, brings workshop hand targets within natural reach and moves the driver close-up camera away from the foreground arm. It replaces the human shots while retaining the completed exterior and instrument footage.
+
 ## Final verification
 
 The master workflow records dimensions, codec, decoded frame count, consecutive identical decoded frames, duration, full-file decode, loudness and true peak in `qa.json`. Playback and final subjective review remain pending until the full render completes. Audience performance targets require post-publication analytics.

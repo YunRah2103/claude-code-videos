@@ -122,6 +122,7 @@ def crew(path,name,location,parent=None,seated=False):
                 con.target=target
                 con.pole_target=pole_obj
                 con.chain_count=3
+                con.use_stretch=False
         for side in ('L','R'):
             for finger in ('index','middle','ring','pinky','thumb'):
                 for joint in (1,2,3):
@@ -233,7 +234,7 @@ def animate(args,kind,start,stop):
             hand.keyframe_insert('location',frame=f)
         if kind=='workshop':
             placement=rigs[1].parent
-            placement.location.y=-1.0+min(max(local,0),1.0)*1.2
+            placement.location.y=-.8+min(max(local,0),1.0)*1.2
             placement.keyframe_insert('location',frame=f)
         for rig in rigs:
             for name,axis,angle in [('head',2,.025*math.sin(t*2)),('spine1',0,.012*math.sin(t*3))]:
@@ -270,9 +271,9 @@ def animate(args,kind,start,stop):
             target=(3.15,.96,1.03)
             lens=37
         elif kind in ('driver','shift'):
-            eye=(.34,y-.02,.96)
-            target=(0,y+.35,.96)
-            lens=36
+            eye=(.52,y+.05,.99)
+            target=(0,y+.35,.99)
+            lens=55
             if kind=='shift':
                 eye=(.45,y+.05,.95)
                 target=(0,y-.25,.74)

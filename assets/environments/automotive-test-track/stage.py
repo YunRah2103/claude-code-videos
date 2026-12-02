@@ -70,11 +70,11 @@ def workshop(path,crew_factory):
         box('Workshop light panel',(x,-5.83,2.55),(1.5,.01,1.55),wall)
         box('Equipment cabinet',(x,-4.9,.6),(1.2,.7,1.2),metal,.025)
     rigs=[]
-    for name,loc,angle in [('Engineer inspecting engine',(-1.45,1.7,0),1.3),('Engineer at equipment',(3.05,.2,0),math.pi)]:
+    for name,loc,angle in [('Engineer inspecting engine',(-1.15,1.5,0),1.3),('Engineer at equipment',(3.05,.4,0),math.pi)]:
         rig,anchor=crew_factory(path,name,loc)
         anchor.rotation_euler.z=angle
         bpy.context.view_layer.update()
-        points=[(-.35,1.1,1.02),(-.45,1.5,1.02)] if 'inspecting' in name else [(3.07,.95,.99),(3.25,.95,.99)]
+        points=[(-.65,1.45,1.12),(-.65,1.22,1.12)] if 'inspecting' in name else [(3.07,.84,1.05),(3.25,.84,1.05)]
         for side,point in zip(('L','R'),points):
             target=bpy.data.objects.new(name+' '+side+' control',None)
             bpy.context.collection.objects.link(target)
@@ -83,6 +83,7 @@ def workshop(path,crew_factory):
             ik=rig.pose.bones['hand_'+side].constraints.new('IK')
             ik.target=target
             ik.chain_count=3
+            ik.use_stretch=False
         rigs.append(rig)
     return rigs
 
