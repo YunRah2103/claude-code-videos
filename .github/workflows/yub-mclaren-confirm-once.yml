@@ -37,25 +37,11 @@ jobs:
               platform = entry.get("platform")
               if platform not in allowed:
                   continue
-              result = {k: entry.get(k) for k in ("platform", "status", "publishedAt", "platformPostId", "errorCategory")}
+              result = {k: entry.get(k) for k in ("platform", "status", "publishedAt", "platformPostId", "errorCategory", "deletedAt")}
               url = entry.get("platformPostUrl")
               if url:
                   parsed = urlsplit(url)
                   if parsed.scheme == "https" and parsed.netloc in allowed[platform]:
                       result["url"] = parsed._replace(query="", fragment="").geturl()
               print("YUB_READBACK " + json.dumps(result))
-          row = next((e for e in post.get("platforms",[]) if e.get("platform") == "tiktok"), None)
-          account = row["accountId"]
-          if isinstance(account, dict):
-              account = account.get("_id") or account.get("id")
-          import re
-          if not isinstance(account,str) or not re.fullmatch(r"[0-9a-f]{24}",account):
-              raise SystemExit("Unexpected account identifier")
-          data = api(ZERNIO, f"/accounts/{account}/tiktok/commercial-music?countryCode=GB", method="GET")
-          tracks = data.get("tracks") or (data.get("data") or {}).get("tracks") or []
-          for rank, t in enumerate(tracks):
-              if not isinstance(t,dict) or not str(t.get("id","")).isdigit():
-                  continue
-              entry = {k:t[k] for k in ("id","title","name","artist","artistName","duration","durationMs","genre","genres","mood","trackTitle","songTitle") if k in t}
-              print("YUB_GB_TRACK " + json.dumps([rank+1,entry], ensure_ascii=True))
           PY
