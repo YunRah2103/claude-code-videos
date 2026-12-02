@@ -52,7 +52,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Retrieve checksum-verified author assets
-        run: python3 videos/mclaren-f1-record/fetch_assets.py out/source
+        run: |
+          python3 videos/mclaren-f1-record/fetch_assets.py out/source
           bash assets/materials/fetch-cinematic-textures.sh out/asset-cache road
       - name: Install the pinned renderer
         run: |
