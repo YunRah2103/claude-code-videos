@@ -105,14 +105,16 @@ def soundtrack(voice,out):
     for f in [55,82.4069,110,164.8138]:
         score+=.010*np.sin(2*np.pi*f*t)*np.minimum(t/15,1)
     score*=np.interp(t,[0,12,15.3,15.8,17.6,19.8,20.8],[.4,1,.7,.12,.3,0,0])
-    raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(voice),'-f','f32le','-ac','1','-ar',str(RATE),'-'])
+    raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(voice),'-af','highpass=f=75,acompressor=threshold=0.12:ratio=3:attack=6:release=90:makeup=2','-f','f32le','-ac','1','-ar',str(RATE),'-'])
     narration=np.frombuffer(raw,np.float32).astype(np.float64)
     narration=np.pad(narration,(0,max(0,len(t)-len(narration))))[:len(t)]
     speech_peak=np.max(np.abs(narration))
     if speech_peak<.001:raise ValueError('Narration is silent')
-    narration*=.65/speech_peak
-    duck=1-.45*np.minimum(np.abs(narration)*5,1)
-    bed=(engine*gain+wind+tyre+score+mechanical)*duck
+    narration*=.72/speech_peak
+    envelope=sosfilt(butter(1,8,fs=RATE,output='sos'),np.abs(narration))
+    activity=np.clip(envelope/.025,0,1)
+    duck=1-.78*activity
+    bed=(engine*gain+wind+tyre+mechanical)*duck+score*(1-.35*activity)
     mix=np.column_stack([narration+bed,narration+np.roll(bed,13)])
     mix*=min(1,.89/np.max(np.abs(mix)))
     mix[-480:]*=np.linspace(1,0,480)[:,None]
