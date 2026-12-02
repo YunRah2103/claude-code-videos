@@ -1,4 +1,4 @@
-name: Confirm McLaren release without changing it
+name: Check if McLaren can be safely replaced for 9 pm
 on:
   push:
     branches: [ccr-e1faef6c-0xpkp7]
