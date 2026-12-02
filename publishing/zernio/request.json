@@ -2,11 +2,11 @@
   "approval": "publish-to-tiktok-and-youtube",
   "production": {
     "version": 1,
-    "episode": "ferrari-f40-frenzy",
+    "episode": "mclaren-f1-record",
     "video": {
-      "member": "Yub-006-Ferrari-F40-RevC.mp4",
-      "bytes": 35533069,
-      "sha256": "1e595d0729d6def5fb1f6fd0050e67e3cc188aeab5ee40ce8b97b5198213d1a2"
+      "member": "Yub-007-McLaren-F1-RevB.mp4",
+      "bytes": 25334572,
+      "sha256": "104e4acb831d2cad76244f2c8a2142aac0ecd039d48110cc3816fe3148f9d289"
     },
     "publish": {
       "accounts": {
@@ -14,8 +14,8 @@
         "youtube": "Yub_cars"
       },
       "captions": {
-        "tiktok": "A million pounds and you don't even get carpets 💀 #ferrari #f40 #supercars #cartok",
-        "youtube": "Ferrari originally envisaged approximately 400 F40s; demand exceeded expectations and about 1,311 were made. Nigel Mansell reportedly sold his F40 for £1 million in 1990. Cinematic reconstruction, not archival footage. F40 model adapted from Mahan Rasouli, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; source https://sketchfab.com/3d-models/1987-ferrari-f40-rigged-7a2befbe25b7437594b9d7b988f67312 . Sources: https://www.ferrarimotorcarsales.com/home/articles/ferrari-news-1/the-ferrari-f40-legacy ; https://www.wearecurated.com/inventory/1989-ferrari-f40-3bbf3 ; https://rmsothebys.com/auctions/lf20/lots/r0041-1990-ferrari-f40/ .\n\n#ferrari #f40 #supercars #cartok #Shorts"
+        "tiktok": "McLaren's own software was holding it back 💀 #mclaren #mclarenf1 #supercars #carhistory #cartok",
+        "youtube": "Revision B. Cinematic reconstruction of the McLaren F1 XP5 speed record at Ehra-Lessien, Germany, on 31 March 1998. Andy Wallace drove the naturally aspirated BMW V12 prototype with its rev limit raised to 8,300 RPM. The recorded two-way average was approximately 240.1 mph. The peak was approximately 243 mph. The workshop sequence illustrates the engineering decision. Editing compresses the elapsed time of the driving run. Vehicle model by Luis Lara / Wire Wheels Club, used under the free model rendering licence. https://wirewheelsclub.com/models/1994-mclaren-f1/ and https://wirewheelsclub.com/license/ . Pit crew character by tevy, CC0 1.0. https://tevy.dev/models/pit-crew . Narration generated using Orus. Original synthesized V12 sound design and original score. Historical sources https://www.youtube.com/watch?v=93CjrQDC0Ic https://www.hagerty.co.uk/articles/freeze-frame-the-240mph-mclaren/ https://www.carscoops.com/2017/01/how-mclaren-f1-became-worlds-fastest/ .\n\n#mclaren #mclarenf1 #supercars #carhistory #cartok #Shorts"
       },
       "tiktok": {
         "allow_comment": true,
@@ -26,12 +26,12 @@
       "youtube": {
         "madeForKids": false,
         "containsSyntheticMedia": true,
-        "title": "Why This Ferrari Sold for £1 Million in 1990"
+        "title": "How McLaren Broke the 240 MPH Barrier"
       }
     }
   },
   "source": {
-    "artifact_id": 15466202812
+    "artifact_id": 15642833626
   },
-  "scheduled_for": "2026-12-01T13:20:00+00:00"
+  "scheduled_for": "2026-12-03T19:00:00+00:00"
 }
