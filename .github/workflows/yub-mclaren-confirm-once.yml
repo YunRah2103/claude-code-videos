@@ -1,0 +1,47 @@
+name: Confirm McLaren release without changing it
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: [".github/workflows/yub-mclaren-confirm-once.yml"]
+permissions:
+  contents: read
+jobs:
+  readback:
+    if: >-
+      github.repository == 'YunRah2103/claude-code-videos' &&
+      github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' &&
+      github.actor == 'YunRah2103' &&
+      github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read exact release status and links
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          from urllib.parse import urlsplit
+          from publishing.zernio.publish import ZERNIO, api
+          key = "6b1071affb8131e536ff37f9"
+          receipt = api(ZERNIO, f"/posts/{key}", method="GET")
+          post = receipt.get("post", receipt.get("data", receipt))
+          if post.get("_id") != key:
+              raise SystemExit("Unexpected post ID")
+          print("YUB_READBACK " + json.dumps({k: post.get(k) for k in ("status", "scheduledFor", "publishedAt")}))
+          allowed = {"tiktok": {"www.tiktok.com", "tiktok.com"}, "youtube": {"www.youtube.com", "youtube.com", "youtu.be"}}
+          for entry in post.get("platforms", []):
+              platform = entry.get("platform")
+              if platform not in allowed:
+                  continue
+              result = {k: entry.get(k) for k in ("platform", "status", "publishedAt", "platformPostId", "errorCategory")}
+              url = entry.get("platformPostUrl")
+              if url:
+                  parsed = urlsplit(url)
+                  if parsed.scheme == "https" and parsed.netloc in allowed[platform]:
+                      result["url"] = parsed._replace(query="", fragment="").geturl()
+              print("YUB_READBACK " + json.dumps(result))
+          PY
