@@ -203,7 +203,7 @@ def build(args,kind,start=0):
         driver,anchor=crew(args.crew,'Helmeted central driver',(0,.35,0),root,True)
         rigs=[driver]
         environment.restyle_driver(driver)
-        cabin=area('Driver cabin fill',(.3,.12,1.02),(0,.35,.96),3,(.9,.95,1),.18,.15)
+        cabin=area('Driver cabin fill',(.3,.12,1.02),(0,.35,.78),12,(.9,.95,1),.60,.50)
         cabin.parent=root
     view=camera('XP5 '+kind,40,6.3)
     view.data.dof.use_dof=False
@@ -303,8 +303,8 @@ def animate(args,kind,start,stop):
             target=(0,y+.35,.99)
             lens=55
             if kind=='shift':
-                eye=(.28,y-.20,.84)
-                target=(-.27,y-.12,.64)
+                eye=(-.62,y+.17,.96)
+                target=(-.20,y-.25,.72)
                 lens=32
         elif kind=='wheel':
             eye=(1.65,y-1.75,.42)
