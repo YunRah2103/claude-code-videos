@@ -1,0 +1,51 @@
+name: YUB TikTok music capability probe
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - .github/workflows/yub-tiktok-music-probe.yml
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository == 'YunRah2103/claude-code-videos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read trending music only (no publishing)
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          from publishing.zernio.publish import account_id, query, ZERNIO, report
+          from publishing.zernio.manifest import WorkflowError
+          try:
+              account = account_id("tiktok", "yub_cars")
+              result = query(ZERNIO, f"/accounts/{account}/tiktok/commercial-music", countryCode="GB")
+          except WorkflowError as exc:
+              report(f"Music capability unavailable: {exc}")
+              raise SystemExit(1)
+          def find_tracks(value, depth=0):
+              if depth > 4:
+                  return []
+              if isinstance(value, list):
+                  return [x for x in value if isinstance(x, dict) and x.get("id")]
+              if isinstance(value, dict):
+                  for k in ("tracks", "music", "songs", "data", "results", "items", "list"):
+                      rows = find_tracks(value.get(k), depth+1)
+                      if rows:
+                          return rows
+              return []
+          tracks = find_tracks(result)
+          report(f"Read-only music endpoint responded successfully; GB tracks with IDs: {len(tracks)}")
+          for t in tracks[:8]:
+              safe = {k: str(t[k])[:160] for k in ("title", "name", "songName", "artist", "artistName", "duration", "rank", "id") if k in t and isinstance(t[k], (str, int, float))}
+              report(json.dumps(safe, ensure_ascii=True))
+          if not tracks:
+              report("No identifiable track IDs; response structure requires inspection before integration.")
+              raise SystemExit(2)
+          PY
