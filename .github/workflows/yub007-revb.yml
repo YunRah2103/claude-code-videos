@@ -10,7 +10,7 @@ permissions:
   actions: read
 concurrency:
   group: yub007-revb-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   prepare:
     if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
