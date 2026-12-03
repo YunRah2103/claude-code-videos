@@ -1,0 +1,119 @@
+name: YUB reusable cached picture assembly
+on:
+  workflow_call:
+    inputs:
+      picture_run:
+        type: string
+        required: true
+      mix_run:
+        type: string
+        required: true
+      prefix:
+        type: string
+        required: true
+      episode:
+        type: string
+        required: true
+      mix_artifact:
+        type: string
+        required: true
+      frames:
+        type: number
+        required: true
+      chunk:
+        type: number
+        required: true
+      output_stem:
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  finish:
+    if: github.repository == 'YunRah2103/claude-code-videos' && github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require successful source runs or completed same-run dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PIC: ${{ inputs.picture_run }}
+          MIX: ${{ inputs.mix_run }}
+          PREFIX: ${{ inputs.prefix }}
+          EPISODE: ${{ inputs.episode }}
+          STEM: ${{ inputs.output_stem }}
+          MIX_ARTIFACT: ${{ inputs.mix_artifact }}
+        run: |
+          for slug in "$PREFIX" "$EPISODE" "$STEM" "$MIX_ARTIFACT"; do
+            [[ "$slug" =~ ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$ ]]
+          done
+          for run in "$PIC" "$MIX"; do
+            [[ "$run" =~ ^[0-9]+$ ]]
+            [[ "$run" == "$GITHUB_RUN_ID" ]] && continue
+            branch="$(gh run view "$run" --json headBranch --jq .headBranch)"
+            [[ "$branch" == ccr-e1faef6c-0xpkp7 ]]
+            gh run watch "$run" --exit-status --interval 60
+          done
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: ${{ inputs.picture_run }}
+          github-token: ${{ github.token }}
+          pattern: ${{ inputs.prefix }}-cut-*
+          path: out/shards
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: ${{ inputs.mix_run }}
+          github-token: ${{ github.token }}
+          name: ${{ inputs.mix_artifact }}
+          path: out/mix
+      - name: Check every shard and produce both platform files
+        env:
+          EPISODE: ${{ inputs.episode }}
+          STEM: ${{ inputs.output_stem }}
+          FRAMES: ${{ inputs.frames }}
+          CHUNK: ${{ inputs.chunk }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-open-sans python3-numpy python3-scipy
+          python3 -m unittest discover -s tools/yub_pipeline -p 'test_*.py'
+          python3 tools/yub_pipeline/assemble.py assemble out/shards "$FRAMES" "$CHUNK" out/picture.mp4
+          for f in TikTok-clean.wav Shorts-scored.wav titles.ass; do
+            test -s "out/mix/$f"
+          done
+          python3 "videos/$EPISODE/edit.py" finish out/picture.mp4 out/mix
+          for cut in TikTok-clean Shorts-scored; do
+            file="out/mix/$STEM-$cut.mp4"
+            python3 tools/yub_pipeline/assemble.py verify-final "$file" "$FRAMES"
+            if [[ -f "videos/$EPISODE/qa.py" ]]; then
+              python3 "videos/$EPISODE/qa.py" "$file" "out/$cut-qa.json"
+            fi
+            sha256sum "$file" >> out/QA-SHA256
+            ffmpeg -hide_banner -nostdin -i "$file" -vn -af ebur128=peak=true -f null - 2> "out/$cut-loudness.txt"
+          done
+          mkdir -p out/review
+          ffmpeg -v error -nostdin -i "out/mix/$STEM-TikTok-clean.mp4" -vf fps=1,scale=270:480 out/review/%02d.png
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: ${{ inputs.episode }}
+          video: out/mix/${{ inputs.output_stem }}-TikTok-clean.mp4
+          artifact_suffix: -tiktok-clean
+      - uses: ./.github/actions/yub-master
+        with:
+          episode: ${{ inputs.episode }}
+          video: out/mix/${{ inputs.output_stem }}-Shorts-scored.mp4
+          artifact_suffix: -shorts-scored
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ inputs.prefix }}-assembly-review
+          path: |
+            out/QA-SHA256
+            out/*-loudness.txt
+            out/*-qa.json
+            out/review/
+            out/mix/final-titles.ass
+          if-no-files-found: error
+          retention-days: 7

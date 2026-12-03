@@ -1,0 +1,23 @@
+name: YUB 008 assemble existing Skyline renders
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub008-finish.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: yub008-verified-assembly
+  cancel-in-progress: false
+jobs:
+  assemble:
+    uses: ./.github/workflows/yub-assemble-shards.yml
+    with:
+      picture_run: '47073824927'
+      mix_run: '47075842795'
+      prefix: yub008
+      episode: r32-29-for-29
+      mix_artifact: yub008-aligned-mixes
+      frames: 600
+      chunk: 20
+      output_stem: Yub-008-R32
