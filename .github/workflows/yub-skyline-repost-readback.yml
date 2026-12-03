@@ -1,0 +1,49 @@
+name: Verify approved Skyline TikTok replacement
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: [".github/workflows/yub-skyline-repost-readback.yml"]
+permissions:
+  contents: read
+jobs:
+  readback:
+    if: >-
+      github.repository == 'YunRah2103/claude-code-videos' &&
+      github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' &&
+      github.actor == 'YunRah2103' &&
+      github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1f2e578bf5ca2f7fec63b8a32c604c656e6cd4d6
+          persist-credentials: false
+      - name: Read the exact TikTok replacement receipt
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, re
+          from publishing.zernio.publish import ZERNIO, api, account_id, safe_code
+          key = "6b11a55dadeb2f29fa803e83"
+          raw = api(ZERNIO, f"/posts/{key}", method="GET")
+          post = raw.get("post", raw.get("data", raw))
+          dest = post.get("platforms") or []
+          if post.get("_id") != key or len(dest) != 1 or dest[0].get("platform") != "tiktok":
+              raise SystemExit("Unexpected post or destination.")
+          t = dest[0]
+          a = t.get("accountId")
+          a = a.get("_id") or a.get("id") if isinstance(a, dict) else a
+          if a != account_id("tiktok", "yub_cars"):
+              raise SystemExit("Unexpected TikTok account.")
+          pid = str(t.get("platformPostId") or "")
+          if pid == "7715078046390439201":
+              raise SystemExit("Provider returned the superseded post.")
+          out = {"postStatus":safe_code(post.get("status")), "platformStatus":safe_code(t.get("status")),
+                 "scheduledFor":post.get("scheduledFor"), "publishedAt":t.get("publishedAt"),
+                 "errorCategory":safe_code(t.get("errorCategory")) if t.get("errorCategory") else None}
+          if re.fullmatch(r"[0-9]{15,24}", pid):
+              out["url"] = f"https://www.tiktok.com/@yub_cars/video/{pid}"
+          print("SKYLINE_REPLACEMENT", json.dumps(out))
+          PY
