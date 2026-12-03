@@ -1,0 +1,10 @@
+{
+  "style": "British motorsport documentary. Restrained, quick and conversational, with a rising sense of inevitability. Deliver in twenty seconds. Pronounce R32 as R thirty-two and GT-R as G T R.",
+  "lines": [
+    {"start":0,"end":3,"text":"Imagine winning every race for four straight seasons."},
+    {"start":3,"end":7,"text":"In 1990, Nissan unleashed the R32 GT-R on Japan’s touring car championship."},
+    {"start":7,"end":11.5,"text":"Twin turbos. Four-wheel drive. And the wins just kept coming."},
+    {"start":11.5,"end":16,"text":"Different drivers. Different teams. Same result."},
+    {"start":16,"end":20,"text":"Twenty-nine rounds. Twenty-nine wins. Not one loss."}
+  ]
+}
