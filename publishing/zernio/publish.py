@@ -309,6 +309,9 @@ def schedule(request_path):
     request = json.loads(request_path.read_text(encoding="utf-8"))
     require(request["approval"] == "publish-to-tiktok-and-youtube",
             "The request must record the owner's explicit public scheduling approval.")
+    if "destinations" in request:
+        from . import paired
+        return paired.schedule(request)
     production = request["production"]
     validate(production)
     when = london_time(request["scheduled_for"])

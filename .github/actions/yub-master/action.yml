@@ -7,6 +7,10 @@ inputs:
   video:
     description: Path to the final MP4 with its finished audio mix
     required: true
+  artifact_suffix:
+    description: Optional per-destination suffix for multi-cut episodes
+    default: ""
+    required: false
   expected_sha256:
     description: Optional SHA-256 pinned by the producer before transporting the MP4
     required: false
@@ -53,7 +57,7 @@ runs:
       name: Upload the final MP4 and production.json
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
-        name: yub-master-${{ inputs.episode }}-${{ github.run_attempt }}
+        name: yub-master-${{ inputs.episode }}-${{ github.run_attempt }}${{ inputs.artifact_suffix }}
         path: ${{ steps.package.outputs.directory }}
         if-no-files-found: error
         compression-level: 0

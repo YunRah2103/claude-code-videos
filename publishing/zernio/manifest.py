@@ -86,9 +86,12 @@ def metadata(brief):
             "Use letters, numbers or underscores for hashtags.")
     hashtags = " ".join(f"#{tag}" for tag in dict.fromkeys(tags))
     description = brief.get("description", hook).strip()
+    tiktok_caption = f"{hook} {hashtags}"
+    if credit := brief.get("tiktok_credit"):
+        tiktok_caption += "\n\n" + credit.strip()
     return {
         "accounts": ACCOUNTS,
-        "captions": {"tiktok": f"{hook} {hashtags}", "youtube": f"{description}\n\n{hashtags} #Shorts"},
+        "captions": {"tiktok": tiktok_caption, "youtube": f"{description}\n\n{hashtags} #Shorts"},
         "tiktok": brief["tiktok"],
         "youtube": {**brief["youtube"], "title": title},
     }
