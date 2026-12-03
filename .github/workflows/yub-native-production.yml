@@ -1,0 +1,195 @@
+name: YUB reusable native production
+on:
+  workflow_call:
+    inputs:
+      episode: {type: string, required: true}
+      prefix: {type: string, required: true}
+      vehicle_asset: {type: string, required: true}
+      output_stem: {type: string, required: true}
+      frames: {type: number, required: true}
+      chunk: {type: number, default: 20}
+      samples: {type: number, default: 24}
+    secrets:
+      GEMINI_API_KEY: {required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    if: github.repository == 'YunRah2103/claude-code-videos' && github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103'
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      key: ${{ steps.plan.outputs.key }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          EPISODE: ${{ inputs.episode }}
+          PREFIX: ${{ inputs.prefix }}
+          VEHICLE: ${{ inputs.vehicle_asset }}
+          STEM: ${{ inputs.output_stem }}
+          FRAMES: ${{ inputs.frames }}
+          CHUNK: ${{ inputs.chunk }}
+          SAMPLES: ${{ inputs.samples }}
+          PICTURE_KEY: ${{ hashFiles(format('videos/{0}/film.py', inputs.episode), 'assets/**', 'tools/**', '.github/workflows/yub-native-production.yml') }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          for k in ("EPISODE","PREFIX","VEHICLE","STEM"):
+              assert re.fullmatch(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*",os.environ[k]), k
+          f,c,s=(int(os.environ[n]) for n in ("FRAMES","CHUNK","SAMPLES"))
+          key=os.environ["PICTURE_KEY"]
+          assert 0 < f <= 1800 and 0 < c <= 60 and f % c == 0 and f//c <= 120
+          assert 1 <= s <= 128 and re.fullmatch(r"[0-9a-f]{64}",key)
+          episode=pathlib.Path("videos",os.environ["EPISODE"])
+          for name in ("film.py","edit.py","narration.json","publishing.json","qa.py"):
+              assert (episode/name).is_file(), name
+          assert pathlib.Path("assets/vehicles",os.environ["VEHICLE"],"SHA256SUMS").is_file()
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              print("matrix="+json.dumps(list(range(0,f,c)),separators=(",",":")),file=out)
+              print(f"key={key}-{c}-{s}",file=out)
+          PY
+  voice:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+      GEMINI_TTS_VOICE: Orus
+      EPISODE: ${{ inputs.episode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: voice
+        run: echo "key=$(python3 -m tools.yub_narration key "videos/$EPISODE/narration.json")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: cache
+        with:
+          path: out/.gemini-tts/${{ steps.voice.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.voice.outputs.key }}
+      - name: Reuse cached Orus or request one take, failing on quota
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 -m tools.yub_narration generate "videos/$EPISODE/narration.json" --output out/orus-raw.wav
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: out/.gemini-tts/${{ steps.voice.outputs.key }}.wav
+          key: yub-gemini-v1-${{ steps.voice.outputs.key }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ inputs.prefix }}-orus
+          path: out/orus-raw.wav
+          if-no-files-found: error
+          retention-days: 7
+  pictures:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        first: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      FIRST: ${{ matrix.first }}
+      CHUNK: ${{ inputs.chunk }}
+      SAMPLES: ${{ inputs.samples }}
+      EPISODE: ${{ inputs.episode }}
+      VEHICLE: ${{ inputs.vehicle_asset }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: shard
+        with:
+          key: yub-native-h264-v1-${{ needs.plan.outputs.key }}-${{ matrix.first }}
+          path: out/part/
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.shard.outputs.cache-hit != 'true'
+        id: renderer
+        with:
+          key: yub-renderer-blender-4.3.2-linux-x64-4da1c956
+          path: out/blender.tar.xz
+      - name: Render only an uncached segment
+        if: steps.shard.outputs.cache-hit != 'true'
+        run: |
+          (cd "assets/vehicles/$VEHICLE" && sha256sum -c SHA256SUMS)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libxkbcommon0 libsm6 libxfixes3 fonts-open-sans
+          mkdir -p out/part
+          if [[ ! -f out/blender.tar.xz ]]; then
+            curl -fsSL --retry 1 --max-time 180 https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o out/blender.tar.xz
+          fi
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 out/blender.tar.xz | sha256sum -c -
+          tar -xf out/blender.tar.xz -C out
+          out/blender-4.3.2-linux-x64/blender -b -t 4 --python-exit-code 42 -P "videos/$EPISODE/film.py" -- out/frames --first "$FIRST" --last "$((FIRST+CHUNK-1))" --samples "$SAMPLES" >out/render.log 2>&1
+          printf -v output 'out/part/%04d.mp4' "$FIRST"
+          ffmpeg -v error -y -framerate 30 -start_number "$FIRST" -i out/frames/%04d.jpg -frames:v "$CHUNK" -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p "$output"
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.shard.outputs.cache-hit != 'true' && steps.renderer.outputs.cache-hit != 'true' && matrix.first == 0
+        with:
+          key: yub-renderer-blender-4.3.2-linux-x64-4da1c956
+          path: out/blender.tar.xz
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        if: steps.shard.outputs.cache-hit != 'true'
+        with:
+          key: yub-native-h264-v1-${{ needs.plan.outputs.key }}-${{ matrix.first }}
+          path: out/part/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ inputs.prefix }}-cut-${{ matrix.first }}
+          path: out/part/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: ${{ inputs.prefix }}-error-${{ matrix.first }}
+          path: out/render.log
+          retention-days: 3
+  mix:
+    needs: voice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      EPISODE: ${{ inputs.episode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ inputs.prefix }}-orus
+          path: out/speech/
+      - name: Align the two mixes and captions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-venv
+          python3 -m venv .venv
+          .venv/bin/python -m pip install numpy scipy pocketsphinx==5.1.1
+          .venv/bin/python "videos/$EPISODE/edit.py" audio out/speech/orus-raw.wav out/mix
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ inputs.prefix }}-aligned-mixes
+          path: out/mix/
+          if-no-files-found: error
+          retention-days: 7
+  finish:
+    needs: [pictures, mix]
+    uses: ./.github/workflows/yub-assemble-shards.yml
+    with:
+      picture_run: ${{ github.run_id }}
+      mix_run: ${{ github.run_id }}
+      prefix: ${{ inputs.prefix }}
+      episode: ${{ inputs.episode }}
+      mix_artifact: ${{ format('{0}-aligned-mixes', inputs.prefix) }}
+      frames: ${{ inputs.frames }}
+      chunk: ${{ inputs.chunk }}
+      output_stem: ${{ inputs.output_stem }}
