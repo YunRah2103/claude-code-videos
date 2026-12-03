@@ -105,8 +105,15 @@ def audio_assets(raw,out):
 
 def finish(picture,out):
     ass=out/"titles.ass"
+    # Add the championship winners as context for the changing years.
+    display = ass.read_text()
+    for year,driver in [(1990,"HOSHINO"),(1991,"HASEMI"),(1992,"HASEMI"),(1993,"KAGEYAMA")]:
+        display=display.replace("420)}"+str(year)+"\n","420)}"+f"{year}  /  CHAMPION  {driver}\n")
+    ass=out/"final-titles.ass"
+    ass.write_text(display)
+    grade="curves=master=0/0.008 0.18/0.147 0.48/0.46 0.80/0.835 1/0.985,eq=saturation=1.12,vignette=PI/7"
     titled=out/"titled.mp4"
-    subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(picture),"-vf",f"ass={ass}","-an","-c:v","libx264","-crf","16","-pix_fmt","yuv420p",str(titled)],check=True)
+    subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(picture),"-vf",f"{grade},ass={ass}","-an","-c:v","libx264","-crf","16","-pix_fmt","yuv420p",str(titled)],check=True)
     for label in ("TikTok-clean","Shorts-scored"):
         subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(titled),"-i",str(out/f"{label}.wav"),"-map","0:v","-map","1:a","-c:v","copy","-af","loudnorm=I=-14:TP=-2:LRA=7","-ar","48000","-c:a","aac","-b:a","256k","-movflags","+faststart",str(out/f"Yub-008-R32-{label}.mp4")],check=True)
 if __name__=="__main__":
