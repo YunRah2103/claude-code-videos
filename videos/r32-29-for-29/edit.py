@@ -11,13 +11,13 @@ from scipy.signal import butter, sosfilt
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]))
-from tools.yub_narration import placed_recording, decoded
+from tools.yub_narration import placed_recording, decoded, align_lines
 
 RATE = 48000
 DURATION = 20
 TICKS = np.linspace(5,16,29)
 
-def caption_file(path):
+def caption_file(path, voice):
     header = """[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -45,15 +45,19 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
         add(start,end,"Title",f"{i+1:02d} / 29")
     add(16,20,"Title",r"{\fs145}29 / 29")
     add(16,20,"Label","1990 – 1993  /  FINAL RECORD")
-    for a,b,words in [
+    captions = [
         (0,1.6,"Imagine winning every race"),(1.6,3,"for four straight seasons."),
         (3,4.8,"In 1990, Nissan unleashed"),(4.8,5.9,"the R32 GT-R on Japan’s"),(5.9,7,"touring car championship."),
         (7,8,"Twin turbos."),(8,9.2,"Four-wheel drive."),(9.2,11.5,"And the wins just kept coming."),
         (11.5,12.8,"Different drivers."),(12.8,14,"Different teams."),(14,16,"Same result."),
-        (16,17.4,"Twenty-nine rounds."),(17.4,18.7,"Twenty-nine wins."),(18.7,20,"Not one loss.")]:
-        add(a,b,"Line",words)
+        (16,17.4,"Twenty-nine rounds."),(17.4,18.7,"Twenty-nine wins."),(18.7,20,"Not one loss.")]
+    words = [line[2] for line in captions]
+    spoken = [w.replace("1990","nineteen ninety").replace("R32 GT-R","R thirty two G T R") for w in words]
+    spans = align_lines(voice, spoken)
+    for (a,b),w in zip(spans,words):
+        add(a,min(b,20),"Line",w)
     add(0,20,"Label",r"{\an1\pos(76,1790)\fs30}YUB  /  ILLUSTRATIVE RECONSTRUCTION")
-    for a,b,yr in [(5,7,"1990"),(7,10.5,"1991"),(10.5,13.5,"1992"),(13.5,16,"1993")]:
+    for a,b,yr in [(5,TICKS[6],"1990"),(TICKS[6],TICKS[12],"1991"),(TICKS[12],TICKS[20],"1992"),(TICKS[20],16,"1993")]:
         add(a,b,"Label",r"{\pos(80,420)}"+yr)
     path.write_text(header+"".join(events))
 
@@ -89,7 +93,7 @@ def mixes(voice,out):
     for label,signal in [("TikTok-clean",base),("Shorts-scored",base+.15*bed*duck)]:
         write(out/f"{label}.wav",RATE,np.int16(np.clip(signal*fade,-1,1)*32767))
 
-def finish(picture,raw,out):
+def audio_assets(raw,out):
     out.mkdir(parents=True,exist_ok=True)
     script=json.loads((HERE/"narration.json").read_text())
     script["lines"][1]["alignment"]="In nineteen ninety Nissan unleashed the R thirty two G T R on Japan's touring car championship"
@@ -97,14 +101,25 @@ def finish(picture,raw,out):
     placed_recording(raw,script,DURATION,voice)
     mixes(voice,out)
     ass=out/"titles.ass"
-    caption_file(ass)
+    caption_file(ass,voice)
+
+def finish(picture,out):
+    ass=out/"titles.ass"
     titled=out/"titled.mp4"
     subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(picture),"-vf",f"ass={ass}","-an","-c:v","libx264","-crf","16","-pix_fmt","yuv420p",str(titled)],check=True)
     for label in ("TikTok-clean","Shorts-scored"):
         subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(titled),"-i",str(out/f"{label}.wav"),"-map","0:v","-map","1:a","-c:v","copy","-af","loudnorm=I=-14:TP=-2:LRA=7","-ar","48000","-c:a","aac","-b:a","256k","-movflags","+faststart",str(out/f"Yub-008-R32-{label}.mp4")],check=True)
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    for key in ("picture","raw","out"):
-        parser.add_argument(key,type=Path)
+    sub = parser.add_subparsers(dest="mode",required=True)
+    audio = sub.add_parser("audio")
+    audio.add_argument("raw",type=Path)
+    video = sub.add_parser("finish")
+    video.add_argument("picture",type=Path)
+    for command in (audio,video):
+        command.add_argument("out",type=Path)
     args=parser.parse_args()
-    finish(args.picture,args.raw,args.out)
+    if args.mode=="audio":
+        audio_assets(args.raw,args.out)
+    else:
+        finish(args.picture,args.out)

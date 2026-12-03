@@ -1,0 +1,33 @@
+name: YUB 008 aligned R32 sound and captions
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub008-sound.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build both mixes from the cached take
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install numpy scipy pocketsphinx==5.1.1
+          gh run download 47073381716 --name yub008-orus --dir out/speech
+          sha256sum out/speech/orus-raw.wav
+          ffprobe -v error -show_entries format=duration out/speech/orus-raw.wav
+          python3 videos/r32-29-for-29/edit.py audio out/speech/orus-raw.wav out/mix
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub008-aligned-mixes
+          path: out/mix/
+          retention-days: 7
+          if-no-files-found: error
