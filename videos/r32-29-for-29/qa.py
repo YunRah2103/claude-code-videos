@@ -27,6 +27,7 @@ def verify(path,report):
     output('ffmpeg','-v','error','-i',path,'-f','null','-')
     levels=output('ffmpeg','-hide_banner','-i',path,'-af','loudnorm=I=-14:TP=-1:LRA=8:print_format=json','-f','null','-')
     block=json.loads(levels[levels.rfind('{'):levels.rfind('}')+1])
+    print(f"{path.name}: {block['input_i']} LUFS, {block['input_tp']} dBTP", flush=True)
     assert float(block['input_tp'])<=-1.0
     assert -15.5 <= float(block["input_i"]) <= -12.5
     result={

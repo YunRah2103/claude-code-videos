@@ -21,3 +21,4 @@ jobs:
       frames: 600
       chunk: 20
       output_stem: Yub-008-R32
+# Finish-only retry: measured audio normalization, using the same picture and mix runs.

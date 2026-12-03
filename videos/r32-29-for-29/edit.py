@@ -1,6 +1,7 @@
 """Finish two cuts from one picture edit and one continuous Orus performance."""
 import argparse
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -103,6 +104,27 @@ def audio_assets(raw,out):
     ass=out/"titles.ass"
     caption_file(ass,voice)
 
+def mastering_filter(source):
+    """Measure the original WAV before encoding, preserving headroom for AAC."""
+    base = "loudnorm=I=-13.5:TP=-2:LRA=7"
+    probe = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostdin", "-i", str(source), "-af",
+         base + ":print_format=json", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    ).stderr
+    start, end = probe.rfind("{"), probe.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError(f"Loudness measurement missing for {source.name}")
+    measures = json.loads(probe[start:end + 1])
+    keys = {"measured_I": "input_i", "measured_LRA": "input_lra",
+            "measured_TP": "input_tp", "measured_thresh": "input_thresh",
+            "offset": "target_offset"}
+    values = {key: float(measures[field]) for key, field in keys.items()}
+    if not all(math.isfinite(value) for value in values.values()):
+        raise ValueError(f"Non-finite loudness measurement for {source.name}")
+    print(f"{source.name}: {values['measured_I']:.2f} LUFS, {values['measured_TP']:.2f} dBTP before mastering", flush=True)
+    return base + "".join(f":{key}={value:.2f}" for key, value in values.items()) + ":linear=true"
+
 def finish(picture,out):
     ass=out/"titles.ass"
     # Add the championship winners as context for the changing years.
@@ -115,7 +137,7 @@ def finish(picture,out):
     titled=out/"titled.mp4"
     subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(picture),"-vf",f"{grade},ass={ass}","-an","-c:v","libx264","-crf","16","-pix_fmt","yuv420p",str(titled)],check=True)
     for label in ("TikTok-clean","Shorts-scored"):
-        subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(titled),"-i",str(out/f"{label}.wav"),"-map","0:v","-map","1:a","-c:v","copy","-af","loudnorm=I=-14:TP=-2:LRA=7","-ar","48000","-c:a","aac","-b:a","256k","-movflags","+faststart",str(out/f"Yub-008-R32-{label}.mp4")],check=True)
+        subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(titled),"-i",str(out/f"{label}.wav"),"-map","0:v","-map","1:a","-c:v","copy","-af",mastering_filter(out/f"{label}.wav"),"-ar","48000","-c:a","aac","-b:a","256k","-movflags","+faststart",str(out/f"Yub-008-R32-{label}.mp4")],check=True)
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="mode",required=True)
