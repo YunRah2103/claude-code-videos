@@ -1,0 +1,65 @@
+name: Read approved Skyline release status
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: [".github/workflows/yub-skyline-readback.yml"]
+permissions:
+  contents: read
+jobs:
+  readback:
+    if: >-
+      github.repository == 'YunRah2103/claude-code-videos' &&
+      github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' &&
+      github.actor == 'YunRah2103' &&
+      github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1f2e578bf5ca2f7fec63b8a32c604c656e6cd4d6
+          persist-credentials: false
+      - name: Verify exact paired post and platform receipts without changes
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import re
+          from pathlib import Path
+          from publishing.zernio.publish import ZERNIO, api, account_id, find_post, safe_code
+          req = json.loads(Path("publishing/zernio/request.json").read_text())
+          digest = hashlib.sha256(json.dumps(req, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+          summary = find_post(digest)
+          if not summary or not re.fullmatch(r"[0-9a-fA-F]{24}", summary.get("_id", "")):
+              raise SystemExit("No exact paired receipt with a valid provider ID.")
+          key = summary["_id"]
+          receipt = api(ZERNIO, f"/posts/{key}", method="GET")
+          post = receipt.get("post", receipt.get("data", receipt))
+          allowed = {"tiktok": "yub_cars", "youtube": "Yub_cars"}
+          entries = post.get("platforms") or []
+          if post.get("_id") != key or sorted(entry.get("platform", "") for entry in entries) != sorted(allowed):
+              raise SystemExit("Unexpected post identity or platform list.")
+          print("SKYLINE_READBACK", json.dumps({"status": safe_code(post.get("status")), "scheduledFor": post.get("scheduledFor"), "publishedAt": post.get("publishedAt")}))
+          for entry in entries:
+              platform = entry["platform"]
+              identity = entry.get("accountId")
+              if isinstance(identity, dict):
+                  identity = identity.get("_id") or identity.get("id")
+              if identity != account_id(platform, allowed[platform]):
+                  raise SystemExit("Unexpected connected account.")
+              result = {"platform": platform, "status": safe_code(entry.get("status")),
+                        "publishedAt": entry.get("publishedAt"),
+                        "errorCategory": safe_code(entry.get("errorCategory")) if entry.get("errorCategory") else None}
+              postid = str(entry.get("platformPostId") or "")
+              if platform == "tiktok" and re.fullmatch(r"[0-9]{15,24}", postid):
+                  result["url"] = f"https://www.tiktok.com/@yub_cars/video/{postid}"
+              elif platform == "youtube" and re.fullmatch(r"[A-Za-z0-9_-]{11}", postid):
+                  result["url"] = f"https://www.youtube.com/shorts/{postid}"
+              tiktok = (entry.get("platformSpecificData") or {}).get("tiktokSettings") or entry.get("tiktokSettings") or {}
+              music = tiktok.get("musicSoundInfo") or {}
+              if platform == "tiktok":
+                  result["requested_music_verified"] = str(music.get("musicSoundId")) == "7496462636009506833" and str(music.get("musicSoundVolume")) == "15"
+              print("SKYLINE_READBACK", json.dumps(result))
+          PY
