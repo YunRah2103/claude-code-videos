@@ -1,0 +1,58 @@
+name: YUB 008 R32 native pictures
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - '.github/workflows/yub008-picture.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: yub008-picture-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  pictures:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        first: [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580]
+    env:
+      FIRST: ${{ matrix.first }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the R32 master
+        working-directory: assets/vehicles/nissan-r32-gtr
+        run: sha256sum -c SHA256SUMS
+      - name: Install the pinned renderer
+        run: |
+          mkdir -p out
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libxkbcommon0 libsm6 libxfixes3 fonts-open-sans
+          curl -fsSL --retry 1 --max-time 180 https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o out/blender.tar.xz
+          printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 out/blender.tar.xz | sha256sum -c -
+          tar -xf out/blender.tar.xz -C out
+      - name: Render native picture segment
+        run: |
+          out/blender-4.3.2-linux-x64/blender -b -t 4 --python-exit-code 42 -P videos/r32-29-for-29/film.py -- out/frames --first "$FIRST" --last "$((FIRST+19))" --samples 24 >out/render.log 2>&1
+          mkdir -p out/part
+          printf -v output 'out/part/%04d.mp4' "$FIRST"
+          ffmpeg -v error -y -framerate 30 -start_number "$FIRST" -i out/frames/%04d.jpg -frames:v 20 -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p "$output"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub008-cut-${{ matrix.first }}
+          path: out/part/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: yub008-error-${{ matrix.first }}
+          path: out/*.log
+          retention-days: 3

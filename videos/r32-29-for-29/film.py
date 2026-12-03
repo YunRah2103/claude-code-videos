@@ -49,7 +49,7 @@ for x, tint in [(-5,(.59,.78,1)),(5,(1,.55,.29))]:
 bpy.ops.object.camera_add()
 cam = bpy.context.object
 scene.camera = cam
-cam.data.lens = 32
+cam.data.lens = 27
 scene.render.engine = "CYCLES"
 scene.cycles.samples = args.samples
 scene.cycles.use_denoising = not args.no_denoise
@@ -79,6 +79,7 @@ for f in range(args.first,args.last+1):
     for hub in steering:
         hub.rotation_euler.z = root.rotation_euler.z*.6
     dx,dy,dz = eyes[shot]
+    dx *= 1.23
     dy += u*(9 if shot in (0,9) else 1.1)
     cam.location = (x+dx,y+dy,dz)
     target = Vector((x,y-.1,.68))
