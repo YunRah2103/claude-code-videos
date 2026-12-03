@@ -6,6 +6,7 @@ Check these collections and source loaders before building a vehicle or set. The
 | --- | --- |
 | [vehicles/ferrari-f40](vehicles/ferrari-f40/) | Packed 1987 F40 master in Rosso Corsa with wheel, suspension, clamshell and pop-up lamp controls |
 | [vehicles/bugatti-veyron](vehicles/bugatti-veyron/) | Two-tone Veyron 16.4 coupé with a packed cockpit, poseable doors and independent wheel and suspension controls |
+| [vehicles/lexus-lfa](vehicles/lexus-lfa/) | Pearl-white Lexus LFA with a local royalty-free source for rendered productions, cockpit and independent hub controls |
 | [vehicles/mercedes-clk-gtr](vehicles/mercedes-clk-gtr/) | Silver CLK GTR road coupé with a tartan cockpit and independent wheel and suspension controls |
 | [vehicles/mclaren-f1](vehicles/mclaren-f1/) | Checksum-verified local build of Luis Lara’s 1994 road car with silver PBR materials, cabin, V12 bay and independent controls |
 | [vehicles/lamborghini-countach](vehicles/lamborghini-countach/) | Yellow LP400 Periscopio with a licensed exterior, authored tobacco cockpit and V12, and independent wheel and body controls |

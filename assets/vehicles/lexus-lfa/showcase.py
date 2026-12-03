@@ -62,6 +62,10 @@ def setup(args):
     area("LFA | warm reflective bounce", (2.97, .31, 1.61), (0, -.25, .51),
          112, (1, .88, .75), 3.40, .9, 118)
     vehicle = append(args.master.resolve())
+    if "source_licence" in vehicle.objects["LFA | Placement"]:
+        scene.view_settings.exposure = -1.47
+        scene.objects["Left warm edge"].data.energy *= .75
+        scene.objects["LFA | overhead reflection silk"].data.size_y = .92
     return scene, vehicle
 
 
@@ -100,7 +104,7 @@ def motion(args, scene, vehicle):
         scene.frame_set(frame)
         t = (frame - 1) / timeline
         travel = .64 * t + .36 * (t * t * (3 - 2 * t))
-        eye = (3.78 - 2.23 * travel, -5.45 + 1.17 * travel, 1.46 - .42 * travel)
+        eye = (3.78 - 2.23 * travel, -5.45 + .52 * travel, 1.46 - .42 * travel)
         position(view, eye, (.03, -.23, .56), (.41, -.91, .59))
         output_index = (frame - 1) // args.step + 1
         scene.render.filepath = str(args.output / f"{output_index:04}.png")

@@ -1,59 +1,51 @@
-# 2011 Lexus LFA road car
+# Lexus LFA road master
 
-This local Blender build reuses ctdabomb’s LFA exterior, glazing, lamps, wheels, brakes and centre-exit exhaust geometry. YUB adapted it to metre scale at the 2.605 m wheelbase, with pearl-white clear coat, modern Cycles shaders, visible projector optics, a simplified modelled cockpit and independent wheel controls. The collection faces −Y on a Z-up grid.
+The YUB road master uses the [Lexus LFA by Seatla Morake](https://www.blendkit.com/asset-gallery-detail/fa80fa1b-d29d-4c21-a617-7648c259ac5c/) from Blendkit. YUB added pearl-white paint, separate lamp and window finishes, fixed calipers, wheel controls and an interior based on the [Lexus media kit](https://media.lexus.co.uk/lexus-lfa/). The model uses metres, faces −Y and has a [2.605 m wheelbase](https://global.toyota/en/detail/308263).
 
-## Source and attribution
+## Source and usage
 
-- Asset: [Lexus LFA by ctdabomb](https://blendswap.com/blend/11265), originally listed as BlendSwap 71725. [Artist’s project thread](https://blenderartists.org/t/lexus-lfa/596920).
-- The supplied ZIP contains `71725 - Lexus LFA - License.html`. It credits ctdabomb under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and marks the asset as fan art for non-commercial use. The current BlendSwap page labels the model CC BY and links CC BY 4.0 in its metadata. This build records the licence and fan art notice shipped in the ZIP. [BlendSwap fan art guidance](https://blendswap.com/news/52).
-- Attribution for sharing within the applicable terms: “2011 Lexus LFA by ctdabomb, BlendSwap asset 71725, CC BY 3.0; Blender adaptation by YUB.” Keep the source link and the original fan art notice with the asset. The licence notice does not establish commercial clearance for Lexus design or marks.
-- Exterior scale reference: [Toyota’s LFA technical specifications](https://global.toyota/en/detail/308263). Cockpit reference: [Lexus UK media kit](https://media.lexus.co.uk/lexus-lfa/).
-- The master packs the original intake mask. The source studio HDRI and other legacy image references are omitted. Showcase renders use the repository’s pinned Poly Haven CC0 warehouse maps and system Open Sans Bold.
+Blendkit lists the source under [Royalty Free](https://www.blendkit.com/docs/licenses/). Its [licence terms, section 5](https://www.blendkit.com/terms-and-conditions-2026/) and [licensing FAQ](https://www.blendkit.com/docs/licenses/licensing-faq/) cover incorporated stills and animation, including commercial renders, and restrict distribution of separable models. Each operator acquires their copy directly from Blendkit. Keep the source and packed master in your local production cache. The stock licence covers the creator's model. Brand and design rights are separate. Credit: “Lexus LFA model by Seatla Morake via Blendkit. Adaptation and cinematography by YUB.”
 
-The source ZIP, packed master and renders are kept local for non-commercial preview use. This repository contains the build, rig and render scripts.
+The [legacy BlendSwap build](LEGACY.md) carries its original non-commercial fan-art notice. Use the Blendkit road master for finished rendered productions.
 
-## Build and append
+## Build
 
-Use Blender 4.3.2. From the repository root, place the original archive at `out/lfa-source/Lexus LFA.zip` and run:
+Download the free **Lexus LFA** asset, ID `fa80fa1b-d29d-4c21-a617-7648c259ac5c`, through [Blendkit](https://www.blendkit.com/get-blendkit/fa80fa1b-d29d-4c21-a617-7648c259ac5c/). Use its original/native Blender download, revision `0a6ba779-60fd-4dfc-ad70-bb78a127a46b`, and name the downloaded file `out/lfa-source/stock-lfa.blend`. The checksum matches the native download before resaving in Blender. Run the fetch helper to acquire the pinned revision directly under Blendkit’s terms, or place the matching file at that path manually.
 
 ```sh
-asset=assets/vehicles/lexus-lfa
-repo_root="$PWD"
-(cd out/lfa-source && sha256sum -c "$repo_root/$asset/SOURCE-ARCHIVE.sha256")
-unzip -o "out/lfa-source/Lexus LFA.zip" -d out/lfa-source
-(cd out/lfa-source && sha256sum -c "$repo_root/$asset/SOURCE.sha256")
-blender -b --disable-autoexec --python-exit-code 42 -P "$asset/asset.py" -- \
-  "out/lfa-source/2011_Lexus-LFA Blend_Swap/Lexus_LFA_cycles Blend_Swap.blend" \
-  out/blender-assets/lexus-lfa.blend
+vehicle=assets/vehicles/lexus-lfa
+python3 "$vehicle/fetch_road_source.py" out/lfa-source/stock-lfa.blend
+blender -b --disable-autoexec --python-exit-code 42 -P "$vehicle/road_master.py" -- \
+  out/lfa-source/stock-lfa.blend out/lfa/lexus-lfa-road-master.blend
 ```
 
-In Blender choose **File → Append → Collection → Lexus LFA | YUB Master** or use the marked collection from an Asset Browser library. The packed master can also be opened directly and needs no external textures. The SHA in `MASTER.sha256` pins the delivered master. Resaving or rebuilding a Blender file can produce different bytes.
+Use Blender 5.0.1. The builder verifies `BLENDKIT-SOURCE.sha256` and packs the source textures. `ROAD-MASTER.sha256` records the render master used for the showcase. Rebuilt Blender files can serialize to different bytes. Append **Collection → Lexus LFA | YUB Master** or use the marked collection from the Asset Browser.
 
-| Control | Channel and use |
+| Control | Use |
 | --- | --- |
-| `LFA \| Placement` | Move and yaw the complete car. |
-| `LFA \| Sprung body` | Pitch, roll or heave the body independently of its wheels. |
-| `LFA \| FL/FR/RL/RR suspension Z` | Translate each hub on local Z, in metres. This is a posing control for modest wheel travel. |
-| `LFA \| FL/FR steer Z` | Rotate the front hubs on local Z. The associated calipers move with the hub. |
-| `LFA \| FL/FR/RL/RR roll X` | Rotate the rim, tyre and rotor on local X. Positive X rolls toward −Y. Use a nominal rolling radius of 0.345 m. |
+| `LFA \| Placement` | Move or yaw the whole car. |
+| `LFA \| Sprung body` | Pose the body without moving the four hubs. |
+| `LFA \| FL/FR/RL/RR suspension Z` | Move each hub vertically in metres. |
+| `LFA \| FL/FR steer Z` | Turn the front wheels and calipers. |
+| `LFA \| FL/FR/RL/RR roll X` | Rotate rims, tyres and rotors. The calipers stay fixed relative to their hubs. |
 
-The cockpit is an authored, reference-based approximation. Door shells and body panels are fixed, and the suspension rig provides hub travel without simulated linkages.
+The interior is a reference-based approximation. The source supplies the exterior wheels, brakes and lower body. The doors and body panels are fixed and suspension travel is for posing.
 
 ## Render
 
-Use a Cycles build with OpenImageDenoise and FFmpeg for encoding. From the repository root:
+Use a Blender build with Cycles and OpenImageDenoise, Open Sans Bold, and FFmpeg. The warehouse, lighting, grade, cameras and pinned CC0 concrete maps come from the existing YUB pipeline.
 
 ```sh
-asset=assets/vehicles/lexus-lfa
-master=out/blender-assets/lexus-lfa.blend
+vehicle=assets/vehicles/lexus-lfa
+master=out/lfa/lexus-lfa-road-master.blend
 bash assets/materials/fetch-cinematic-textures.sh out/asset-cache warehouse
-blender -b --python-exit-code 42 -P "$asset/showcase.py" -- \
-  stills "$master" out/asset-cache out/lfa/stills --width 1280 --samples 22
-blender -b --python-exit-code 42 -P "$asset/showcase.py" -- \
-  motion "$master" out/asset-cache out/lfa/frames --width 768 --samples 6 --fps 24 --step 6
-ffmpeg -framerate 4 -i out/lfa/frames/%04d.png -frames:v 120 \
+blender -b --python-exit-code 42 -P "$vehicle/showcase.py" -- \
+  stills "$master" out/asset-cache out/lfa/stills --width 1440 --samples 22
+blender -b --python-exit-code 42 -P "$vehicle/showcase.py" -- \
+  motion "$master" out/asset-cache out/lfa/frames --width 896 --samples 6 --step 3
+ffmpeg -framerate 8 -i out/lfa/frames/%04d.png -frames:v 120 \
   -vf "tpad=stop_mode=clone:stop_duration=0.5,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1" \
-  -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart out/lfa/lexus-lfa-preview.mp4
+  -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart out/lfa/YUB-Lexus-LFA-Road-Preview.mp4
 ```
 
-The three stills are `lexus-lfa-front-three-quarter.png`, `lexus-lfa-rear-three-quarter.png`, and `lexus-lfa-cockpit.png`. The silent preview follows a single low camera move in the warehouse. The preview renders a 4 fps set of camera samples and uses motion interpolation to reach 24 fps. For native 24 fps renders, omit `--step` and encode the frame sequence at 24 fps without interpolation.
+The preview interpolates 8 rendered camera samples per second to 24 fps. For native 24 fps, omit `--step` and encode at 24 fps without the filter.
