@@ -112,3 +112,13 @@ class PairedPublisherTest(TestCase):
         with self.assertRaises(WorkflowError):
             self.run_request()
         self.api.assert_not_called()
+
+    def test_ambiguous_and_unsupported_mix(self):
+        self.request["production"]=self.request["destinations"]["tiktok"]["production"]
+        with self.assertRaises(WorkflowError):
+            self.run_request()
+        del self.request["production"]
+        self.request["tiktokMusic"]["musicSoundVolume"]=100
+        with self.assertRaises(WorkflowError):
+            self.run_request()
+        self.api.assert_not_called()

@@ -22,6 +22,8 @@ def eligible_tracks(value):
 
 def schedule(request):
     require(request.get("approval") == "publish-to-tiktok-and-youtube", "Explicit approval is required.")
+    require("production" not in request and "source" not in request,
+            "Approve either a paired request or a single master.")
     pair = request["destinations"]
     require(set(pair) == set(PLATFORMS), "Approve both destinations.")
     consents = request.get("consents", {})
