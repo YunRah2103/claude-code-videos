@@ -1,0 +1,21 @@
+name: YUB 008 GB soundtrack and media validation
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths:
+      - .github/workflows/yub008-probe.yml
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.repository == 'YunRah2103/claude-code-videos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read trending music only (no publishing)
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+        run: PYTHONPATH=. python3 videos/r32-29-for-29/probe.py
