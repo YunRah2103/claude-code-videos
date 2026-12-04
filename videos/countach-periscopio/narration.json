@@ -1,0 +1,9 @@
+{
+  "style": "Natural, curious British automotive narrator. Begin immediately, through to eighteen seconds, with lightly connected phrases. Pronounce Periscopio peh-ree-SKOH-pee-oh. Voice only.",
+  "lines": [
+    {"start":0.0,"end":3.0,"text":"That's not a dent in this Lamborghini's roof."},
+    {"start":3.0,"end":5.4,"text":"Look at the channel down the middle."},
+    {"start":5.4,"end":12.6,"text":"Lamborghini designed it for the rear-view mirror, to help the driver see past that wedge-shaped body."},
+    {"start":12.6,"end":18.0,"text":"It even gave the early Countach its nickname: Periscopio.","alignment":"It even gave the early count touch its nickname perry scope ee oh"}
+  ]
+}

@@ -8,6 +8,9 @@ from assets.materials.yub_cinematic import area, box, ellipsoid, grain, pipe, qu
 
 
 def concrete(assets):
+    if assets is None:
+        return grain(surface("Inspection bay | sealed concrete", (.14,.15,.15),.42),
+                     45,.22,.003,(.075,.081,.082),(.20,.21,.20))
     mat=surface("Photoscanned concrete | Poly Haven",(.14,.14,.13),.36)
     nodes=mat.node_tree.nodes
     links=mat.node_tree.links

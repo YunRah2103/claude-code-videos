@@ -1,0 +1,22 @@
+name: YUB 009 Countach LP400 Periscopio
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub009-countach.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  production:
+    uses: ./.github/workflows/yub-native-production.yml
+    with:
+      episode: countach-periscopio
+      prefix: yub009
+      vehicle_asset: lamborghini-countach
+      output_stem: Yub-009-Countach-Periscopio
+      frames: 540
+      chunk: 20
+      samples: 24
+      scored_tiktok: true
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

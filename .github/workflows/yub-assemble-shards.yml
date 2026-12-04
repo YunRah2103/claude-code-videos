@@ -23,6 +23,9 @@ on:
       chunk:
         type: number
         required: true
+      scored_tiktok:
+        type: boolean
+        default: false
       output_stem:
         type: string
         required: true
@@ -74,6 +77,7 @@ jobs:
         env:
           EPISODE: ${{ inputs.episode }}
           STEM: ${{ inputs.output_stem }}
+          SCORED_TIKTOK: ${{ inputs.scored_tiktok }}
           FRAMES: ${{ inputs.frames }}
           CHUNK: ${{ inputs.chunk }}
         run: |
@@ -81,11 +85,17 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-open-sans python3-numpy python3-scipy
           python3 -m unittest discover -s tools/yub_pipeline -p 'test_*.py'
           python3 tools/yub_pipeline/assemble.py assemble out/shards "$FRAMES" "$CHUNK" out/picture.mp4
-          for f in TikTok-clean.wav Shorts-scored.wav titles.ass; do
+          cuts=(TikTok-clean Shorts-scored)
+          dry=TikTok-clean
+          if [[ "$SCORED_TIKTOK" == "true" ]]; then
+            cuts=(No-music TikTok-scored Shorts-scored)
+            dry=No-music
+          fi
+          for f in "$dry.wav" Shorts-scored.wav titles.ass; do
             test -s "out/mix/$f"
           done
           python3 "videos/$EPISODE/edit.py" finish out/picture.mp4 out/mix
-          for cut in TikTok-clean Shorts-scored; do
+          for cut in "${cuts[@]}"; do
             file="out/mix/$STEM-$cut.mp4"
             python3 tools/yub_pipeline/assemble.py verify-final "$file" "$FRAMES"
             if [[ -f "videos/$EPISODE/qa.py" ]]; then
@@ -95,12 +105,25 @@ jobs:
             ffmpeg -hide_banner -nostdin -i "$file" -vn -af ebur128=peak=true -f null - 2> "out/$cut-loudness.txt"
           done
           mkdir -p out/review
-          ffmpeg -v error -nostdin -i "out/mix/$STEM-TikTok-clean.mp4" -vf fps=1,scale=270:480 out/review/%02d.png
-      - uses: ./.github/actions/yub-master
+          ffmpeg -v error -nostdin -i "out/mix/$STEM-$dry.mp4" -vf fps=1,scale=270:480 out/review/%02d.png
+      - if: ${{ !inputs.scored_tiktok }}
+        uses: ./.github/actions/yub-master
         with:
           episode: ${{ inputs.episode }}
           video: out/mix/${{ inputs.output_stem }}-TikTok-clean.mp4
           artifact_suffix: -tiktok-clean
+      - if: inputs.scored_tiktok
+        uses: ./.github/actions/yub-master
+        with:
+          episode: ${{ inputs.episode }}
+          video: out/mix/${{ inputs.output_stem }}-No-music.mp4
+          artifact_suffix: -no-music
+      - if: inputs.scored_tiktok
+        uses: ./.github/actions/yub-master
+        with:
+          episode: ${{ inputs.episode }}
+          video: out/mix/${{ inputs.output_stem }}-TikTok-scored.mp4
+          artifact_suffix: -tiktok-scored
       - uses: ./.github/actions/yub-master
         with:
           episode: ${{ inputs.episode }}

@@ -9,6 +9,7 @@ on:
       frames: {type: number, required: true}
       chunk: {type: number, default: 20}
       samples: {type: number, default: 24}
+      scored_tiktok: {type: boolean, default: false}
     secrets:
       GEMINI_API_KEY: {required: true}
 permissions:
@@ -193,3 +194,4 @@ jobs:
       frames: ${{ inputs.frames }}
       chunk: ${{ inputs.chunk }}
       output_stem: ${{ inputs.output_stem }}
+      scored_tiktok: ${{ inputs.scored_tiktok }}
