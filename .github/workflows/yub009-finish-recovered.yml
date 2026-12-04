@@ -1,0 +1,132 @@
+name: YUB 009 package recovered Countach masters
+'on':
+  push:
+    branches:
+    - ccr-e1faef6c-0xpkp7
+    paths:
+    - .github/workflows/yub009-finish-recovered.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  finish:
+    if: github.repository == 'YunRah2103/claude-code-videos' && github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.event.before == 'c6ecbf945d8aa7a461ac26a29f4fee061dfeac95' && github.actor == 'YunRah2103'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        ref: 34b55c6ecde9204098bdcf590806539dbc586b4c
+    - name: Download original canonical parts
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        run-id: '47304010787'
+        github-token: ${{ github.token }}
+        pattern: yub009-cut-*
+        path: out/shards/original
+    - name: Download recovered canonical parts
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        run-id: '47325204893'
+        github-token: ${{ github.token }}
+        pattern: yub009-cut-*
+        path: out/shards/recovered
+    - name: Retrieve verified aligned mix
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        run-id: '47304010787'
+        github-token: ${{ github.token }}
+        artifact-ids: '15825544791'
+        merge-multiple: true
+        path: out/mix
+    - name: Require exactly 22 original and five recovered members
+      run: |-
+        python3 - <<'PY'
+        from pathlib import Path
+        root = Path('out/shards')
+        missing = {40,100,120,140,180}
+        for source, starts in [('original',set(range(0,540,20))-missing),('recovered',missing)]:
+            folder = root/source
+            assert {p.name for p in folder.iterdir()} == {f'yub009-cut-{n}' for n in starts}, source
+            for n in starts:
+                assert [p.name for p in (folder/f'yub009-cut-{n}').iterdir()] == [f'{n:04d}.mp4'], n
+        PY
+    - name: Check every shard and produce both platform files
+      env:
+        EPISODE: countach-periscopio
+        STEM: Yub-009-Countach-Periscopio
+        SCORED_TIKTOK: 'true'
+        FRAMES: '540'
+        CHUNK: '20'
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq ffmpeg fonts-open-sans python3-numpy python3-scipy
+        python3 -m unittest discover -s tools/yub_pipeline -p 'test_*.py'
+        python3 tools/yub_pipeline/assemble.py assemble out/shards "$FRAMES" "$CHUNK" out/picture.mp4
+        cuts=(TikTok-clean Shorts-scored)
+        dry=TikTok-clean
+        if [[ "$SCORED_TIKTOK" == "true" ]]; then
+          cuts=(No-music TikTok-scored Shorts-scored)
+          dry=No-music
+        fi
+        for f in "$dry.wav" Shorts-scored.wav titles.ass; do
+          test -s "out/mix/$f"
+        done
+        python3 "videos/$EPISODE/edit.py" finish out/picture.mp4 out/mix
+        for cut in "${cuts[@]}"; do
+          file="out/mix/$STEM-$cut.mp4"
+          python3 tools/yub_pipeline/assemble.py verify-final "$file" "$FRAMES"
+          if [[ -f "videos/$EPISODE/qa.py" ]]; then
+            python3 "videos/$EPISODE/qa.py" "$file" "out/$cut-qa.json"
+          fi
+          sha256sum "$file" >> out/QA-SHA256
+          ffmpeg -hide_banner -nostdin -i "$file" -vn -af ebur128=peak=true -f null - 2> "out/$cut-loudness.txt"
+        done
+        mkdir -p out/review
+        ffmpeg -v error -nostdin -i "out/mix/$STEM-$dry.mp4" -vf fps=1,scale=270:480 out/review/%02d.png
+    - name: Build and validate three exact publication manifests
+      run: |
+        set -euo pipefail
+        while read -r digest file; do
+          printf '%s  %s\n' "$digest" "$file" | sha256sum --check -
+        done < out/QA-SHA256
+        for cut in No-music TikTok-scored Shorts-scored; do
+          stage="out/packages/$cut"
+          mkdir -p "$stage"
+          cp "out/mix/Yub-009-Countach-Periscopio-$cut.mp4" "$stage/"
+          python3 -m publishing.zernio.manifest videos/countach-periscopio/publishing.json "$stage/"*.mp4 "$stage/production.json"
+          cat "$stage/production.json"
+        done
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yub-master-countach-periscopio-finish-no-music
+        path: out/packages/No-music/
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 7
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yub-master-countach-periscopio-finish-tiktok-scored
+        path: out/packages/TikTok-scored/
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 7
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yub-master-countach-periscopio-finish-shorts-scored
+        path: out/packages/Shorts-scored/
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 7
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yub009-assembly-review
+        path: |
+          out/QA-SHA256
+          out/*-loudness.txt
+          out/*-qa.json
+          out/review/
+          out/mix/final-titles.ass
+        if-no-files-found: error
+        retention-days: 7
