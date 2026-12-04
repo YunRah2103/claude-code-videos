@@ -1,18 +1,18 @@
 {
   "approval": "publish-to-tiktok-and-youtube",
-  "scheduled_for": "2026-12-03T14:00:00+00:00",
+  "scheduled_for": "2026-12-04T14:30:00+00:00",
   "destinations": {
     "tiktok": {
       "source": {
-        "artifact_id": 15713712263
+        "artifact_id": 15848206230
       },
       "production": {
         "version": 1,
-        "episode": "r32-29-for-29",
+        "episode": "countach-periscopio",
         "video": {
-          "member": "Yub-008-R32-TikTok-clean.mp4",
-          "bytes": 57824091,
-          "sha256": "96d1c97f56736d8fc5b1b21603ac671e4a333a190106e0c368477dd2b7920974"
+          "member": "Yub-009-Countach-Periscopio-TikTok-scored.mp4",
+          "bytes": 22903100,
+          "sha256": "f6824c9ccd55a7fc0c40509dd3c957c02fee6304beb2a2d0e365273898c8f700"
         },
         "publish": {
           "accounts": {
@@ -20,8 +20,8 @@
             "youtube": "Yub_cars"
           },
           "captions": {
-            "tiktok": "29 rounds. 29 wins. Which car even comes close? #skylinegtr #r32 #nissan #jdm #cartok\n\n3D reconstruction. R32 model by W1ZZERZ, modified and rigged by YUB. https://sketchfab.com/3d-models/low-poly-nissan-skyline-gt-r-viii-r32-f7865db326074f28a9f08e2b0a8b6540 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Synthetic voice and engine audio.",
-            "youtube": "Across four seasons of Japanese Group A touring car racing, from 1990 through 1993, the Nissan Skyline R32 GT-R won all 29 rounds. Different teams and drivers carried the streak.\n\nIllustrative 3D reconstruction using a modified road-car model. YUB created the proving ground, procedural track surfaces, lighting and animation. Based on “Low poly Nissan Skyline GT-R VIII (R32)” by W1ZZERZ. YUB modified the proportions, materials, wheels, brakes, lamps and cockpit and added the driving rig. Source https://sketchfab.com/3d-models/low-poly-nissan-skyline-gt-r-viii-r32-f7865db326074f28a9f08e2b0a8b6540 · Licence https://creativecommons.org/licenses/by/4.0/\n\nSynthetic Orus narration, original synthesized straight-six, turbo and tyre sounds, and original YUB electronic score.\n\nHistorical source https://global.nissannews.com/en/releases/release-633f5fc2dac265a06b78fdb84907f52e-nismos-history-in-racing\n\n#skylinegtr #r32 #nissan #jdm #cartok #Shorts"
+            "tiktok": "Why is the roof dented? #lamborghini #countach #lp400 #periscopio #cartok\n\nExterior adapted from Lamborghini Countach LP400 by Chrisaelus (daelus), CC BY 4.0. Source https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2 · Licence https://creativecommons.org/licenses/by/4.0/ · YUB rescaled and rigged the car, separated moving panels, rebuilt the cockpit and V12, and revised the materials and intake liners. 3D reconstruction, synthetic voice and engine. Original music: Roofline Pulse by YUB.",
+            "youtube": "Look down the middle of the early Countach LP400. Lamborghini designed that roof channel for a rear-view mirror, giving the car its Periscopio nickname. This exterior reconstruction illustrates the design intent.\n\nExterior adapted from Lamborghini Countach LP400 by Chrisaelus (daelus), CC BY 4.0. Source https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2 · Licence https://creativecommons.org/licenses/by/4.0/ · YUB rescaled and rigged the car, separated moving panels, rebuilt the cockpit and V12, and revised the materials and intake liners.\n\nYUB warehouse and procedural floor. Synthetic Orus narration and original synthesized engine, room sound by YUB. Both scored platform edits add the original YUB cue Roofline Pulse. The no-music master contains narration and effects alone. No third-party music.\n\n#lamborghini #countach #lp400 #periscopio #cartok #Shorts"
           },
           "tiktok": {
             "allow_comment": true,
@@ -32,22 +32,22 @@
           "youtube": {
             "madeForKids": false,
             "containsSyntheticMedia": true,
-            "title": "The Skyline GT-R that went 29 for 29"
+            "title": "Why the early Countach has a channel in its roof"
           }
         }
       }
     },
     "youtube": {
       "source": {
-        "artifact_id": 15714630269
+        "artifact_id": 15848780761
       },
       "production": {
         "version": 1,
-        "episode": "r32-29-for-29",
+        "episode": "countach-periscopio",
         "video": {
-          "member": "Yub-008-R32-Shorts-scored.mp4",
-          "bytes": 57825084,
-          "sha256": "e184cebfd52ee10fbb1d3c432982e66cd95113c7fe75e36696f900e155b16adb"
+          "member": "Yub-009-Countach-Periscopio-Shorts-scored.mp4",
+          "bytes": 22903100,
+          "sha256": "1e9043f48328e34ec5c951b82b87d6321eaa442581d4a4e53ff035f4ce0ba05a"
         },
         "publish": {
           "accounts": {
@@ -55,8 +55,8 @@
             "youtube": "Yub_cars"
           },
           "captions": {
-            "tiktok": "29 rounds. 29 wins. Which car even comes close? #skylinegtr #r32 #nissan #jdm #cartok\n\n3D reconstruction. R32 model by W1ZZERZ, modified and rigged by YUB. https://sketchfab.com/3d-models/low-poly-nissan-skyline-gt-r-viii-r32-f7865db326074f28a9f08e2b0a8b6540 · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Synthetic voice and engine audio.",
-            "youtube": "Across four seasons of Japanese Group A touring car racing, from 1990 through 1993, the Nissan Skyline R32 GT-R won all 29 rounds. Different teams and drivers carried the streak.\n\nIllustrative 3D reconstruction using a modified road-car model. YUB created the proving ground, procedural track surfaces, lighting and animation. Based on “Low poly Nissan Skyline GT-R VIII (R32)” by W1ZZERZ. YUB modified the proportions, materials, wheels, brakes, lamps and cockpit and added the driving rig. Source https://sketchfab.com/3d-models/low-poly-nissan-skyline-gt-r-viii-r32-f7865db326074f28a9f08e2b0a8b6540 · Licence https://creativecommons.org/licenses/by/4.0/\n\nSynthetic Orus narration, original synthesized straight-six, turbo and tyre sounds, and original YUB electronic score.\n\nHistorical source https://global.nissannews.com/en/releases/release-633f5fc2dac265a06b78fdb84907f52e-nismos-history-in-racing\n\n#skylinegtr #r32 #nissan #jdm #cartok #Shorts"
+            "tiktok": "Why is the roof dented? #lamborghini #countach #lp400 #periscopio #cartok\n\nExterior adapted from Lamborghini Countach LP400 by Chrisaelus (daelus), CC BY 4.0. Source https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2 · Licence https://creativecommons.org/licenses/by/4.0/ · YUB rescaled and rigged the car, separated moving panels, rebuilt the cockpit and V12, and revised the materials and intake liners. 3D reconstruction, synthetic voice and engine. Original music: Roofline Pulse by YUB.",
+            "youtube": "Look down the middle of the early Countach LP400. Lamborghini designed that roof channel for a rear-view mirror, giving the car its Periscopio nickname. This exterior reconstruction illustrates the design intent.\n\nExterior adapted from Lamborghini Countach LP400 by Chrisaelus (daelus), CC BY 4.0. Source https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2 · Licence https://creativecommons.org/licenses/by/4.0/ · YUB rescaled and rigged the car, separated moving panels, rebuilt the cockpit and V12, and revised the materials and intake liners.\n\nYUB warehouse and procedural floor. Synthetic Orus narration and original synthesized engine, room sound by YUB. Both scored platform edits add the original YUB cue Roofline Pulse. The no-music master contains narration and effects alone. No third-party music.\n\n#lamborghini #countach #lp400 #periscopio #cartok #Shorts"
           },
           "tiktok": {
             "allow_comment": true,
@@ -67,7 +67,7 @@
           "youtube": {
             "madeForKids": false,
             "containsSyntheticMedia": true,
-            "title": "The Skyline GT-R that went 29 for 29"
+            "title": "Why the early Countach has a channel in its roof"
           }
         }
       }
@@ -77,11 +77,5 @@
     "previewedBothCuts": true,
     "expressPostingConsent": true,
     "musicUsageConfirmation": true
-  },
-  "tiktokMusic": {
-    "country": "GB",
-    "musicSoundId": "7496462636009506833",
-    "musicSoundVolume": 15,
-    "videoOriginalSoundVolume": 100
   }
 }
