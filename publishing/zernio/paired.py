@@ -1,4 +1,4 @@
-"""R32 two-cut request, executed only behind the existing owner request gate."""
+"""Approved two-cut requests behind the existing owner request gate."""
 import hashlib
 import json
 import os
@@ -29,14 +29,29 @@ def schedule(request):
     consents = request.get("consents", {})
     require(all(consents.get(k) is True for k in ("previewedBothCuts","expressPostingConsent","musicUsageConfirmation")),
             "Owner approval must include preview, express posting and music usage confirmation.")
-    music = request["tiktokMusic"]
-    require(music == {"country":"GB","musicSoundId":"7496462636009506833","musicSoundVolume":15,"videoOriginalSoundVolume":100},
-            "Unsupported R32 native soundtrack or mix.")
     manifests = {p:pair[p]["production"] for p in PLATFORMS}
-    names = {"tiktok":"Yub-008-R32-TikTok-clean.mp4","youtube":"Yub-008-R32-Shorts-scored.mp4"}
+    episode = manifests["tiktok"]["episode"]
+    if episode == "countach-periscopio":
+        require("tiktokMusic" not in request, "Countach approval is for the built-in score only.")
+        music = None
+        names = {"tiktok":"Yub-009-Countach-Periscopio-TikTok-scored.mp4",
+                 "youtube":"Yub-009-Countach-Periscopio-Shorts-scored.mp4"}
+        require(request["scheduled_for"] == "2026-12-04T14:30:00+00:00", "Unexpected Countach release time.")
+        expected = {"tiktok":(15848206230,"f6824c9ccd55a7fc0c40509dd3c957c02fee6304beb2a2d0e365273898c8f700"),
+                    "youtube":(15848780761,"1e9043f48328e34ec5c951b82b87d6321eaa442581d4a4e53ff035f4ce0ba05a")}
+        for p, (artifact_id, digest) in expected.items():
+            require(pair[p]["source"] == {"artifact_id":artifact_id}
+                    and manifests[p]["video"]["sha256"] == digest,
+                    "Countach request differs from the exact approved masters.")
+    else:
+        require(episode == "r32-29-for-29", "Unsupported paired episode.")
+        music = request["tiktokMusic"]
+        require(music == {"country":"GB","musicSoundId":"7496462636009506833","musicSoundVolume":15,"videoOriginalSoundVolume":100},
+                "Unsupported R32 native soundtrack or mix.")
+        names = {"tiktok":"Yub-008-R32-TikTok-clean.mp4","youtube":"Yub-008-R32-Shorts-scored.mp4"}
     for platform, manifest in manifests.items():
         validate(manifest)
-        require(manifest["episode"] == "r32-29-for-29" and manifest["video"]["member"] == names[platform],
+        require(manifest["episode"] == episode and manifest["video"]["member"] == names[platform],
                 "Incorrect episode or cut for destination.")
         require(set(pair[platform]["source"]) == {"artifact_id"}, "Each cut needs its verified artifact.")
     metadata = manifests["tiktok"]["publish"]
@@ -54,8 +69,9 @@ def schedule(request):
     for digest in digests:
         require(not service.find_post(digest), "A destination cut already has a publication.")
     service.require_future(when)
-    catalogue = service.query(service.ZERNIO,f"/accounts/{targets['tiktok']}/tiktok/commercial-music",countryCode="GB")
-    require(any(str((row.get("clip") or {}).get("id") or row["id"]) == music["musicSoundId"]
+    if music is not None:
+        catalogue = service.query(service.ZERNIO,f"/accounts/{targets['tiktok']}/tiktok/commercial-music",countryCode="GB")
+        require(any(str((row.get("clip") or {}).get("id") or row["id"]) == music["musicSoundId"]
                 for row in eligible_tracks(catalogue)), "Approved TikTok clip is unavailable in GB.")
     with tempfile.TemporaryDirectory() as temp:
         files = {}
@@ -73,7 +89,9 @@ def schedule(request):
         for dest in payload["platforms"]:
             p = dest["platform"]
             dest["customMedia"] = [{"type":"video","url":service.upload(files[p])}]
-            if p == "tiktok":
+            if p == "tiktok" and music is None:
+                payload["tiktokSettings"]["video_made_with_ai"] = True
+            elif p == "tiktok":
                 dest["platformSpecificData"] = {"musicSoundInfo":{"musicSoundId":music["musicSoundId"],
                     "musicSoundVolume":music["musicSoundVolume"]},"videoOriginalSoundVolume":music["videoOriginalSoundVolume"],
                     "videoMadeWithAi":True}
