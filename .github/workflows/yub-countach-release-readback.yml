@@ -60,5 +60,6 @@ jobs:
                   result["url"] = f"https://www.tiktok.com/@yub_cars/video/{postid}"
               elif platform == "youtube" and re.fullmatch(r"[A-Za-z0-9_-]{11}", postid):
                   result["url"] = f"https://www.youtube.com/shorts/{postid}"
-               print("COUNTACH_READBACK", json.dumps(result))
+              print("COUNTACH_READBACK", json.dumps(result))
           PY
+
