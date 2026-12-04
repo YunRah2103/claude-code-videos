@@ -1,0 +1,164 @@
+name: YUB 009 recover five Countach parts
+'on':
+  push:
+    branches:
+    - ccr-e1faef6c-0xpkp7
+    paths:
+    - .github/workflows/yub009-recover.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    if: github.repository == 'YunRah2103/claude-code-videos' && github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.event.before == '34b55c6ecde9204098bdcf590806539dbc586b4c' &&
+      github.actor == 'YunRah2103'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        first:
+        - 40
+        - 100
+        - 120
+        - 140
+        - 180
+    env:
+      FIRST: ${{ matrix.first }}
+      CHUNK: '20'
+      SAMPLES: '24'
+      EPISODE: countach-periscopio
+      VEHICLE: lamborghini-countach
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        ref: 34b55c6ecde9204098bdcf590806539dbc586b4c
+    - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+      id: renderer
+      with:
+        key: yub-renderer-blender-4.3.2-linux-x64-4da1c956
+        path: out/blender.tar.xz
+    - name: Render the missing 20-frame part
+      run: |
+        (cd "assets/vehicles/$VEHICLE" && sha256sum -c SHA256SUMS)
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq ffmpeg libgl1 libxkbcommon0 libsm6 libxfixes3 fonts-open-sans
+        mkdir -p out/part
+        if [[ ! -f out/blender.tar.xz ]]; then
+          curl -fsSL --retry 1 --max-time 180 https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o out/blender.tar.xz
+        fi
+        printf '%s  %s\n' 4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6 out/blender.tar.xz | sha256sum -c -
+        tar -xf out/blender.tar.xz -C out
+        out/blender-4.3.2-linux-x64/blender -b -t 4 --python-exit-code 42 -P "videos/$EPISODE/film.py" -- out/frames --first "$FIRST" --last "$((FIRST+CHUNK-1))" --samples "$SAMPLES" >out/render.log 2>&1
+        printf -v output 'out/part/%04d.mp4' "$FIRST"
+        ffmpeg -v error -y -framerate 30 -start_number "$FIRST" -i out/frames/%04d.jpg -frames:v "$CHUNK" -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p "$output"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yub009-cut-${{ matrix.first }}
+        path: out/part/
+        compression-level: 0
+        retention-days: 7
+        if-no-files-found: error
+  finish:
+    needs: recover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        persist-credentials: false
+        ref: 34b55c6ecde9204098bdcf590806539dbc586b4c
+    - name: Download original canonical parts
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        run-id: '47304010787'
+        github-token: ${{ github.token }}
+        pattern: yub009-cut-*
+        path: out/shards/original
+    - name: Download recovered canonical parts
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        run-id: ${{ github.run_id }}
+        github-token: ${{ github.token }}
+        pattern: yub009-cut-*
+        path: out/shards/recovered
+    - name: Retrieve verified aligned mix
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        run-id: '47304010787'
+        github-token: ${{ github.token }}
+        artifact-ids: '15825544791'
+        merge-multiple: true
+        path: out/mix
+    - name: Require exactly 22 original and five recovered members
+      run: |-
+        python3 - <<'PY'
+        from pathlib import Path
+        root = Path('out/shards')
+        missing = {40,100,120,140,180}
+        for source, starts in [('original',set(range(0,540,20))-missing),('recovered',missing)]:
+            folder = root/source
+            assert {p.name for p in folder.iterdir()} == {f'yub009-cut-{n}' for n in starts}, source
+            for n in starts:
+                assert [p.name for p in (folder/f'yub009-cut-{n}').iterdir()] == [f'{n:04d}.mp4'], n
+        PY
+    - name: Check every shard and produce both platform files
+      env:
+        EPISODE: countach-periscopio
+        STEM: Yub-009-Countach-Periscopio
+        SCORED_TIKTOK: 'true'
+        FRAMES: '540'
+        CHUNK: '20'
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq ffmpeg fonts-open-sans python3-numpy python3-scipy
+        python3 -m unittest discover -s tools/yub_pipeline -p 'test_*.py'
+        python3 tools/yub_pipeline/assemble.py assemble out/shards "$FRAMES" "$CHUNK" out/picture.mp4
+        cuts=(TikTok-clean Shorts-scored)
+        dry=TikTok-clean
+        if [[ "$SCORED_TIKTOK" == "true" ]]; then
+          cuts=(No-music TikTok-scored Shorts-scored)
+          dry=No-music
+        fi
+        for f in "$dry.wav" Shorts-scored.wav titles.ass; do
+          test -s "out/mix/$f"
+        done
+        python3 "videos/$EPISODE/edit.py" finish out/picture.mp4 out/mix
+        for cut in "${cuts[@]}"; do
+          file="out/mix/$STEM-$cut.mp4"
+          python3 tools/yub_pipeline/assemble.py verify-final "$file" "$FRAMES"
+          if [[ -f "videos/$EPISODE/qa.py" ]]; then
+            python3 "videos/$EPISODE/qa.py" "$file" "out/$cut-qa.json"
+          fi
+          sha256sum "$file" >> out/QA-SHA256
+          ffmpeg -hide_banner -nostdin -i "$file" -vn -af ebur128=peak=true -f null - 2> "out/$cut-loudness.txt"
+        done
+        mkdir -p out/review
+        ffmpeg -v error -nostdin -i "out/mix/$STEM-$dry.mp4" -vf fps=1,scale=270:480 out/review/%02d.png
+    - uses: ./.github/actions/yub-master
+      with:
+        episode: countach-periscopio
+        video: out/mix/Yub-009-Countach-Periscopio-No-music.mp4
+        artifact_suffix: -no-music
+    - uses: ./.github/actions/yub-master
+      with:
+        episode: countach-periscopio
+        video: out/mix/Yub-009-Countach-Periscopio-TikTok-scored.mp4
+        artifact_suffix: -tiktok-scored
+    - uses: ./.github/actions/yub-master
+      with:
+        episode: countach-periscopio
+        video: out/mix/Yub-009-Countach-Periscopio-Shorts-scored.mp4
+        artifact_suffix: -shorts-scored
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yub009-assembly-review
+        path: |
+          out/QA-SHA256
+          out/*-loudness.txt
+          out/*-qa.json
+          out/review/
+          out/mix/final-titles.ass
+        if-no-files-found: error
+        retention-days: 7
