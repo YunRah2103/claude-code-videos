@@ -21,6 +21,8 @@ jobs:
           GEMINI_TTS_VOICE: Orus
         shell: python
         run: |
+          import sys, os
+          sys.path.insert(0, os.getcwd())
           from tools.gemini_tts import recording, Turn
           script = "They called the R32 Skyline GT-R Godzilla. Not because it looked wild. Because it destroyed everything. With all-wheel drive, twin turbos, and ruthless grip, it dominated touring car racing. Twenty-nine races. Twenty-nine wins. This wasn't just a Skyline. It was a monster."
           recording([Turn(script)], "out/orus-godzilla.wav",
