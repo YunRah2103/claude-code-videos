@@ -1,0 +1,33 @@
+name: YUB Point Cloud Godzilla Orus
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub-pointcloud-godzilla-voice.yml']
+permissions:
+  contents: read
+jobs:
+  narration:
+    if: github.ref == 'refs/heads/ccr-e1faef6c-0xpkp7' && github.actor == 'YunRah2103' && github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Single expressive Orus recording
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: gemini-3.8-flash-tts
+          GEMINI_TTS_VOICE: Orus
+        shell: python
+        run: |
+          from tools.gemini_tts import recording, Turn
+          script = "They called the R32 Skyline GT-R Godzilla. Not because it looked wild. Because it destroyed everything. With all-wheel drive, twin turbos, and ruthless grip, it dominated touring car racing. Twenty-nine races. Twenty-nine wins. This wasn't just a Skyline. It was a monster."
+          recording([Turn(script)], "out/orus-godzilla.wav",
+            style="Expressive low male British automotive narrator. Cinematic and punchy, conversational energy, crisp consonants. Speak the supplied text only. Start immediately. Deliver the complete 42-word script in about twenty seconds, with brief pauses between sentences. Emphasise Godzilla, destroyed everything, twin turbos, twenty-nine races, twenty-nine wins, and monster. Avoid shouting. The last word should land strongly. No music or effects.")
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub-pointcloud-godzilla-orus
+          path: out/orus-godzilla.wav
+          if-no-files-found: error
+          retention-days: 7
