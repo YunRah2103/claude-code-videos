@@ -1,0 +1,23 @@
+{
+  "file": "YUB_008_Mercedes_CLR_Revision_B.mp4",
+  "sha256": "5699e0510076d1a6709254131ca7b03b13edd6ac077d321aa164c6d4b4f27df8",
+  "bytes": 22950963,
+  "duration": 28.7,
+  "width": 1080,
+  "height": 1920,
+  "fps": 60,
+  "frames": 1722,
+  "video_codec": "h264",
+  "pixel_format": "yuv420p",
+  "audio_codec": "aac",
+  "audio_sample_rate": 48000,
+  "approved_audio_bitstream_sha256": "428ff268d4e8db39d75c154c2e164f4a1f5aa87bcbf2bf11a8f6698453e5aed8",
+  "audio_bitstream_identical": true,
+  "audio_packet_timestamps_durations_and_sizes_identical": true,
+  "approved_original_file_unchanged": true,
+  "source_cuts": "Unmodified edit-plan.json; same source passages and story sequence",
+  "full_decode": "PASS",
+  "visual_review": "Preview/native frame samples and dense motion sequences; no claim of full real-time audiovisual playback",
+  "publication": "Owner approval required; not published or scheduled",
+  "black_frame_detections": 0
+}
