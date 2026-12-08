@@ -1,0 +1,19 @@
+{
+  "file": "YUB_008_Mercedes_CLR_The_Car_That_Flew.mp4",
+  "sha256": "7116bc54033252c8a91e29de5247afc40d9e64f49e7b82082112e9c5e263d387",
+  "bytes": 11335641,
+  "duration": 28.7,
+  "width": 1080,
+  "height": 1920,
+  "fps": "60",
+  "codec": "h264",
+  "audio": "aac 48 kHz stereo",
+  "full_decode": "PASS",
+  "listening_review": "NOT PERFORMED: no reliable listening capability in this session",
+  "publication": "PRIVATE PROTOTYPE; approval and footage rights verification required",
+  "integrated_loudness_LUFS": -16.18,
+  "true_peak_dBTP": -4.0,
+  "loudness_range_LU": 3.5,
+  "black_frames_prior_full_scan": 0,
+  "picture_review": "Whole-film contact sheets and denser opening/crash samples. Safety-car cut removed; final garage frame inspected. No complete real-time audiovisual watch."
+}

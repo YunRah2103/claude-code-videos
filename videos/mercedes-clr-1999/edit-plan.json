@@ -1,0 +1,154 @@
+[
+  {
+    "start": 0,
+    "end": 2.6,
+    "file": "sources/yunex-v4-309.mp4",
+    "source_start": 28.0,
+    "label": "LE MANS / 1999",
+    "title": [
+      "THIS MERCEDES",
+      "COULD FLY."
+    ],
+    "title_size": 88,
+    "accent": 1
+  },
+  {
+    "start": 2.6,
+    "end": 4.75,
+    "file": "sources/yunex-v4-308.mp4",
+    "source_start": 8.9,
+    "label": "24 HOURS OF LE MANS",
+    "title": [
+      "FRANCE.",
+      "1999."
+    ],
+    "accent": 1
+  },
+  {
+    "start": 4.75,
+    "end": 6.75,
+    "file": "webber-warmup-02.jpg",
+    "still": true,
+    "label": "MARK WEBBER / SATURDAY WARM-UP PHOTOGRAPH",
+    "title": [
+      "BEFORE",
+      "THE RACE."
+    ],
+    "credit": "Frederic Le Floc\u2019h / ACO Le Mans Annual, 1999"
+  },
+  {
+    "start": 6.75,
+    "end": 8.55,
+    "file": "webber-warmup-05.jpg",
+    "still": true,
+    "label": "QUALIFYING + WARM-UP / TWO INCIDENTS",
+    "title": [
+      "WEBBER FLEW.",
+      "TWICE."
+    ],
+    "accent": 1,
+    "credit": "Saturday warm-up photograph / Frederic Le Floc\u2019h"
+  },
+  {
+    "start": 8.55,
+    "end": 10.9,
+    "file": "pitlane.jpg",
+    "still": true,
+    "label": "MERCEDES / PRE-RACE PRACTICE PHOTOGRAPH",
+    "title": [
+      "THEY STILL",
+      "STARTED."
+    ],
+    "accent": 1,
+    "credit": "Martin Lee / CC BY-SA 2.0 / cropped and reframed"
+  },
+  {
+    "start": 10.9,
+    "end": 12.65,
+    "file": "sources/yunex-v4-309.mp4",
+    "source_start": 27.25,
+    "label": "PETER DUMBRECK / THE RACE",
+    "title": [
+      "THEN IT",
+      "HAPPENED AGAIN."
+    ],
+    "title_size": 87,
+    "accent": 1
+  },
+  {
+    "start": 12.65,
+    "end": 14.85,
+    "file": "sources/yunex-v4-309.mp4",
+    "source_start": 8.4,
+    "label": "PETER DUMBRECK / THE RACE",
+    "title": [
+      "THEN IT",
+      "HAPPENED AGAIN."
+    ],
+    "title_size": 87,
+    "accent": 1
+  },
+  {
+    "start": 14.85,
+    "end": 17.3,
+    "file": "dumbreck-nose-up.jpg",
+    "still": true,
+    "aero": true,
+    "label": "AERODYNAMIC INSTABILITY / ARCHIVE FREEZE",
+    "title": [
+      "NOSE UP.",
+      "LIFT TAKES OVER."
+    ],
+    "title_size": 84,
+    "accent": 1
+  },
+  {
+    "start": 17.3,
+    "end": 20.65,
+    "file": "sources/yunex-v4-308.mp4",
+    "source_start": 9.2,
+    "label": "THE CLR / PITCH-SENSITIVE AERODYNAMICS",
+    "title": [
+      "LIFT.",
+      "NOT DOWNFORCE."
+    ],
+    "title_size": 85,
+    "accent": 0
+  },
+  {
+    "start": 20.65,
+    "end": 24.0,
+    "file": "sources/yunex-v4-309.mp4",
+    "source_start": 43.8,
+    "label": "THREE AIRBORNE INCIDENTS / TWO DRIVERS",
+    "title": [
+      "BOTH DRIVERS",
+      "SURVIVED."
+    ],
+    "accent": 1
+  },
+  {
+    "start": 24.0,
+    "end": 26.65,
+    "file": "sources/yunex-v4-309.mp4",
+    "source_start": 47.15,
+    "label": "MERCEDES / 1999 LE MANS CAMPAIGN",
+    "title": [
+      "MERCEDES",
+      "WITHDREW."
+    ],
+    "accent": 1
+  },
+  {
+    "start": 26.65,
+    "end": 28.7,
+    "file": "sources/yunex-v4-309.mp4",
+    "source_start": 48.6,
+    "label": "LE MANS / 1999",
+    "title": [
+      "CAMPAIGN",
+      "OVER."
+    ],
+    "accent": 1
+  }
+]

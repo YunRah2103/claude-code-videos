@@ -1,71 +1,32 @@
 # YUB 008 — Mercedes CLR: The Car That Flew
 
-Status on 8 December 2026: PREPRODUCTION / FOOTAGE BLOCKED. No finished MP4. Nothing published or scheduled. Owner has been asked to start the already-installed S25 worker with `~/yunex-v4 --loop`; owner replied that they will start it now. Do not claim any queued job is acquired footage.
+One complete private prototype exported 8 December 2026. No social publication or scheduling. Work stops after delivery for owner feedback.
 
-## Owner requirements
+## Deliverable
 
-One premium archival mini-documentary, 1080×1920 H.264 MP4, 60fps output preserving original source cadence, approximately 25–30s. Real footage for the majority, Orus narration, subtle tension score, authentic racing audio, accurate synchronized captions. No Blender, vehicle assets, paid services, new downloader, social publication or scheduling. Test three openings internally; deliver one complete film only. Full audiovisual review remains required.
+Saved master: https://chatgpt.com/library?file_id=libfile_fcec705cbe6081919891397971f11a72&account_id=personal . Persistent file version 0; exact checksum in verification.json.
 
-## Completed work
+`out/clr-1999/YUB_008_Mercedes_CLR_The_Car_That_Flew.mp4`: 1080×1920, H.264/yuv420p, 60fps, 28.700s, AAC 48kHz stereo. SHA256, size and measured loudness in verification.json. Local full FFmpeg decode passed. Original archive is 25fps, duplicated onto the 60fps output grid without optical interpolation. Source recordings retain their genuine 360p/480p character; no claim of newly recovered HD detail.
 
-- Existing YUB Gemini TTS reused, with three different performance directions in `narration-takes.json`.
-- Successful Actions run: https://github.com/YunRah2103/claude-code-videos/actions/runs/48089876849
-- Voice artifact ID 16180871605, name `yub-clr-1999-three-orus-takes`, expires 22 December 2026.
-- Actual downloaded 24kHz mono PCM WAVs: 01-restrained 28.320s, 02-eyewitness 28.340s, 03-investigative 27.990s.
-- Preliminary forced alignment (PocketSphinx 5.0.4) recovered all 60 script tokens for each recording; this is timing assistance, NOT independent speech verification or a listening review.
-- No take has been subjectively auditioned or selected. Runtime has no listening tool; do not invent auditory judgments. Owner listening or an audio-capable review is still needed to satisfy that requirement.
-- Still photographs acquired: Martin Lee's two 1999 practice garage/pit-lane scans (CC BY-SA 2.0); car detail and Webber warm-up sequence reference from Mulsanne's Corner (rights unverified).
-- Cloud yt-dlp: YouTube explicitly required bot/sign-in confirmation. Dailymotion m3u8 returned 403. Cloud browser showed title, Duke Video publisher, and 1:29 duration, but actual video never loaded. Do not repeat these cloud acquisition attempts or build another downloader.
+Quality review: whole-film contact sheets at one-second spacing, denser flight/opening samples, caption source alignment, metadata and decode. Three internally playable opening alternatives were exported and visually compared. Broadcast slow-replay opening selected for immediate legibility. Final safety-car cut was caught and removed. NO reliable subjective listening or complete real-time audiovisual watch was possible in this session. Do not claim voice naturalness, pronunciation, headphone/phone listening or full audiovisual QC passed. Take 02 is a provisional editorial choice based on delivery instructions and timing. Owner feedback/listening review remains necessary.
 
-## Existing phone worker — use directly
+The source review, voice and music artefacts are not public posting approval. Third-party broadcast and Webber photograph permissions remain unverified. Actual URLs, acquisition proofs and precise selected passages are in SOURCES.md and edit-plan.json. The final recommended publication test slot is 17:00 Europe/London on an approved/cleared date, based on owner preference rather than an analytics claim.
 
-Read `YunRah2103/Remotion-gpt-chat` main `AGENTS.md`, `.github/skills/yunex-v4-footage/SKILL.md`, and `docs/YUNEX_S25_V4_AGENT_GUIDE.md`. Canonical helper is on `experiments/s25-footage-worker-v4-10min-20261012`. No worker modification or reinstall is assigned.
+## Reproduce / revise
 
-Two OWNER-AUTHORED OPEN jobs were created using exact helper-generated bodies:
+Dependencies: Python, Pillow, numpy, scipy, FFmpeg/FFprobe with libass/libx264, Nimbus Sans fonts from fonts-urw-base35. No Blender, 3D asset work, new downloader, paid service or additional production.
 
-| Job | Source | Requested excerpt | Purpose |
-|---|---|---|---|
-| https://github.com/YunRah2103/Remotion-gpt-chat/issues/307 | https://www.youtube.com/watch?v=e21ZjwZGjiQ | 0–90s, 720p landscape; actual source is 89s | Duke Video's 1999 Dumbreck race crash and broadcast reactions |
-| https://github.com/YunRah2103/Remotion-gpt-chat/issues/308 | https://www.youtube.com/watch?v=5TSzQoCGmDY | 0–45s, 720p landscape | Mark Webber warm-up aftermath; do not mislabel as footage of the take-off itself |
+1. Reuse existing Orus recordings from successful https://github.com/YunRah2103/claude-code-videos/actions/runs/48089876849 , artifact ID 16180871605, expires 22 December 2026. Original three-take directions are in narration-takes.json. Existing generated voice/still checkpoint was also saved privately for durability (Library ID libfile_a602de6c2f18819182809bff3817c1cf). Do not regenerate voices for picture-only revisions.
+2. Recover the source clips from OWNER-AUTHORED completed S25 jobs #308 and #309 in Remotion-gpt-chat. Use existing `.github/actions/yunex-v4-import` in an Actions job with contents:write, issues:read. Worker-maintenance code must not be modified. The private-review import was https://github.com/YunRah2103/Remotion-gpt-chat/actions/runs/48092225071 ; authenticated source artifact 16182871480 expires after one day, but the draft Releases persist. Original checksums and resolutions in SOURCES.md. #307 failed; do not repeat that 90s request.
+3. Keep source MP4s under `out/clr-1999/sources/`, WAVs under `out/clr-1999/voice/`; the selected recording is `02-eyewitness.wav`. Period photos are `webber-warmup-02.jpg`, `webber-warmup-05.jpg`, and `pitlane.jpg`; use URLs/credits in SOURCES.md.
+4. Extract the aero freeze with `ffmpeg -ss 7.96 -i out/clr-1999/sources/yunex-v4-309.mp4 -frames:v 1 out/clr-1999/dumbreck-nose-up.jpg`.
+5. If the original score is missing, run `python videos/mercedes-clr-1999/music.py out/clr-1999/original-tension-score.wav`.
+6. Preview: `python videos/mercedes-clr-1999/edit.py out/clr-1999 --plan videos/mercedes-clr-1999/edit-plan.json --preview`.
+7. Native export: same command without --preview. Speech is never accelerated. Original engine/broadcast audio follows its source cuts with narration-driven ducking. The score is original YUB music. No fake engine sound is described as authentic.
+8. Run `python videos/mercedes-clr-1999/qa.py <master.mp4>` and `python -m publishing.zernio.manifest videos/mercedes-clr-1999/publishing.json <master.mp4> out/clr-1999/production.json`. Preserve all review limitations when updating verification.json. A standalone local production manifest exists; no final shared-master GitHub artifact was created. Do not call source-review artifact 16182871480 a final master artifact.
 
-Both were pending at last check. Phone loop must actually run. Do not remotely restart, upgrade or reinstall it. Unknown-rights downloads go to owner-only DRAFT Releases. Look for a real `YUNEX_PHONE_DONE_V4` owner comment and verify actual bytes/full decode. Import into an editing job in Remotion-gpt-chat with the EXISTING `.github/actions/yunex-v4-import` action and `permissions: contents: write`, `issues: read`. Do not make draft footage public for convenience. Connector supports authenticated Actions artifact downloads and returns a transient downloadable ZIP.
+## Editorial safeguards
 
-## Historical verification and script
+Webber's two incidents were qualifying and Saturday warm-up, before the race. The two Webber photos both depict the SECOND incident and are labelled accordingly. The first 45s of the video titled “Aftermath...” actually contains racing coverage, not the later aftermath: it is used only as general period context. Practice pit-lane photo is labelled as practice. Garage broadcast images follow Dumbreck's crash, not fabricated withdrawal footage. The aero annotation is qualitative, not CFD or an official investigation reconstruction. Conclusion concerns the 1999 campaign, not an assertion that Mercedes never returned to Le Mans.
 
-Script in `narration-takes.json` is 60 spoken tokens (~28 seconds). It says BOTH drivers survived ALL THREE incidents, not three different drivers. It locates Webber's two flights BEFORE the race. Conclusion is the end of the 1999 campaign, not a false claim that Mercedes never returned to Le Mans.
-
-| Claim | Evidence |
-|---|---|
-| Webber's CLR flew in qualifying and race-day warm-up; Dumbreck's flew in the race | ACO official 2018 press kit, page 5: https://assets.lemans.org/explorer/pdf/courses/2018/24-heures-du-mans/press-kit/uk/le-mythe-en.pdf |
-| Mercedes started after the two Webber incidents, with front dive planes added | First-person Darren Turner account: https://www.motorsportmagazine.com/articles/sports-cars/inside-mercedes-1999-le-mans/ ; contemporaneous Haug statements: https://www.autosport.com/wec/news/mercedes-denies-flaw-in-race-car-5045167/5045167/ |
-| Dumbreck crossed the barriers; both drivers survived all three crashes | ACO press kit; FIA AUTO issue 5, printed pp30–32: https://www.fia.com/sites/default/files/auto5.pdf |
-| Nose-up pitch could reduce downforce and expose the underfloor to lift | Engineer Michael J. Fuller's own analysis: https://www.mulsannescorner.com/techarticle3.html . It is an engineering explanation, not the official accident investigation. Keep narration qualitative, conditional and free of invented thresholds. |
-| Sole remaining CLR withdrawn after Dumbreck's crash | Turner's first-person account and ACO press kit |
-
-The FIA article itself loosely describes Webber's second incident as a day later; use ACO's precise Thursday qualifying / Saturday warm-up chronology.
-
-## Editorial treatment (provisional until moving sources are inspected)
-
-- Opening alternatives to build and compare internally: (A) start at nose lift, (B) already airborne, (C) very short approach into take-off. Narration begins immediately in every version. Do not report an opening winner before reviewing real footage.
-- Hook text: THIS MERCEDES / COULD FLY. Warm off-white with one restrained amber emphasis; no opening logo.
-- Keep the full landscape frame for the flight, using a dark editorial matte rather than cropping out the airborne car. Crop only verified safe racing/detail shots. Do not oversharpen or interpolate archive motion.
-- Story order: flight hook → 1999 → Webber twice before race → decision to start → Dumbreck flight → simple nose-up lift explanation → survival → withdrawal.
-- Use genuine Webber warm-up aftermath and clearly dated photos for his section, never Dumbreck's flight disguised as Webber's.
-- Archive garage photographs show PRACTICE, not the withdrawal. Do not falsely present them as exact footage of the team withdrawing.
-- Caption groups of 3–6 words, safe inside approximately x90–900 and y1250–1510, checked against original speech. Final caption times await listening and selected take.
-- No voice speed change. Final edit should run approximately 28.5–29.5s around the selected original WAV.
-- Original subtle tension score or a cleared existing cue; actual engine/TV audio only from acquired CLR sources. Do not substitute synthesized engines as authentic. Music ducked well below voice, momentary silence before the major flight, no constant impacts or whooshes.
-
-## Publication copy (draft)
-
-TikTok: Three airborne incidents. Two drivers. One disastrous Le Mans campaign. The Mercedes CLR, 1999. #MercedesCLR #LeMans #MotorsportHistory #YUBCars
-
-YouTube title: The Mercedes That Flew at Le Mans | CLR, 1999
-
-YouTube description: At the 1999 24 Hours of Le Mans, Mark Webber's Mercedes CLR went airborne twice before the race. Peter Dumbreck then suffered another airborne crash during the race. Both drivers survived, and Mercedes withdrew its remaining car. An archival YUB Cars mini-documentary. Synthetic narration: Gemini / Orus. Full footage/photo credits must be finalized from the actual edit before release. #Shorts #MercedesCLR #LeMans
-
-Suggested publication test: 17:00 Europe/London on a day selected AFTER the owner approves the finished film and reuse permissions are verified. This is a test slot consistent with owner preference, not an analytics-based claim.
-
-## Next step
-
-Read comments on #307 and #308. If completed, import real assets using existing action, scout exact source cut points, compare all three Orus takes by listening, build/test three openings, render one edit, review entire exported MP4 with audio, verify 1080×1920/60fps/H264/AAC/full decode/captions/mix and finish shared master packaging. Public publication requires appropriate reuse permission and separate explicit owner approval.
+The original Remotion main-branch update inadvertently triggered pre-existing broad workflow render.yml. That run 48091762796 and obsolete import 48091762620 were CANCELLED and verified cancelled. Further CLR imports ran on isolated branch `yub-clr-1999-private-edit`; no unrelated project was intentionally rendered. Two dedicated private-review workflow files remain in the repository and trigger only if their own paths are pushed. No always-on monitor or scheduled task was created. Owner was asked to stop the S25 loop after the two successful CLR jobs; remote phone stop is not independently verified.
