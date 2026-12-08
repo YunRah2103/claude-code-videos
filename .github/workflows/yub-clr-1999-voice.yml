@@ -1,0 +1,37 @@
+name: YUB CLR 1999 three Orus takes
+on:
+  push:
+    branches: [ccr-e1faef6c-0xpkp7]
+    paths: ['.github/workflows/yub-clr-1999-voice.yml']
+permissions:
+  contents: read
+jobs:
+  voice:
+    if: github.actor == 'YunRah2103' && github.event.sender.id == 239020443
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Generate three distinct natural Orus performances
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: python
+        run: |
+          import json, os, sys, time
+          from pathlib import Path
+          sys.path.insert(0, os.getcwd())
+          from tools.gemini_tts import request_body, generate, Turn
+          spec = json.loads(Path('videos/mercedes-clr-1999/narration-takes.json').read_text())
+          for index, take in enumerate(spec['takes']):
+              if index: time.sleep(25)
+              body = request_body([Turn(spec['script'])], model='gemini-3.8-flash-tts', voice='Orus', style=take['direction'])
+              generate(body, Path('out/clr-orus') / (take['id']+'.wav'))
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: yub-clr-1999-three-orus-takes
+          path: out/clr-orus/*.wav
+          if-no-files-found: error
+          retention-days: 14
