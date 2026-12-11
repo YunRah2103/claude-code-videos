@@ -1,0 +1,49 @@
+name: YUB V9 native Blender build
+on:
+  push:
+    branches: [yub-presenter-v9-reference]
+    paths: ['.github/workflows/yub-presenter-v9.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Decode and verify exact source
+        run: |
+          mkdir -p build-v9 out-v9
+          base64 -d presenter-v9/source.zip.base64 > build-v9/source.zip
+          echo '8f4af19efd19d15f6a0dfd6b48da78e06bd06168e6e4d4ff9d8e7a1d959a315d  build-v9/source.zip' | sha256sum -c -
+          unzip -q build-v9/source.zip -d build-v9
+      - name: Build V9 geometry and textures
+        working-directory: build-v9
+        run: |
+          g++ -std=c++17 -O2 -fopenmp scene.cpp -o garage
+          ./garage --rig presenter-rig.json
+          ./garage --face presenter-face.ppm
+      - name: Install pinned Blender Python
+        run: python -m pip install 'bpy==4.3.0' numpy pillow scipy
+      - name: Generate native Blender model
+        working-directory: build-v9
+        run: |
+          python make_blend.py -- presenter-rig.json presenter-face.ppm "$GITHUB_WORKSPACE/out-v9/YUB-Presenter-V9.blend"
+          python export_glb.py "$GITHUB_WORKSPACE/out-v9/YUB-Presenter-V9.glb"
+          ls -lh ../out-v9
+      - name: Publish model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YUB-Presenter-V9-native-model
+          path: out-v9/
+      - name: Render model in Blender Cycles
+        run: python presenter-v9/studio.py -- "$GITHUB_WORKSPACE/out-v9/YUB-Presenter-V9.blend" "$GITHUB_WORKSPACE/out-v9"
+      - name: Publish Blender previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: YUB-Presenter-V9-Blender-previews
+          path: out-v9/Blender-*.png
