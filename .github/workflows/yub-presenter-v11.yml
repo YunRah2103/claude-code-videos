@@ -1,0 +1,48 @@
+name: YUB V11 new head Blender build
+on:
+  push:
+    branches: [yub-presenter-v11-rebuilt-head]
+    paths: ['.github/workflows/yub-presenter-v11.yml','presenter-v9/rebuild_head.py','presenter-v9/studio_v11.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore body and rig source
+        run: |
+          mkdir -p build-v11 out-v11
+          base64 -d presenter-v9/source.zip.base64 > build-v11/source.zip
+          unzip -q build-v11/source.zip -d build-v11
+      - name: Compile base rig
+        working-directory: build-v11
+        run: |
+          g++ -std=c++17 -O2 -fopenmp scene.cpp -o garage
+          ./garage --rig presenter-rig.json
+          ./garage --face presenter-face.ppm
+      - name: Install Blender 4.3
+        run: python -m pip install 'bpy==4.3.0' numpy pillow scipy
+      - name: Build base body
+        working-directory: build-v11
+        run: python make_blend.py -- presenter-rig.json presenter-face.ppm "$GITHUB_WORKSPACE/build-v11/base.blend"
+      - name: Delete old head and create entirely new native meshes
+        run: python presenter-v9/rebuild_head.py -- "$GITHUB_WORKSPACE/build-v11/base.blend" "$GITHUB_WORKSPACE/out-v11/YUB-Presenter-V11.blend"
+      - name: Verify native model and export GLB
+        run: |
+          python -c "import bpy; bpy.ops.wm.open_mainfile(filepath='$GITHUB_WORKSPACE/out-v11/YUB-Presenter-V11.blend'); assert bpy.data.objects.get('NEW skull and jaw'); assert bpy.data.objects.get('Primary flowing fringe'); bpy.ops.export_scene.gltf(filepath='$GITHUB_WORKSPACE/out-v11/YUB-Presenter-V11.glb', export_format='GLB')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YUB-V11-native-model
+          path: out-v11/
+      - name: Render actual Blender geometry
+        run: python presenter-v9/studio_v11.py -- "$GITHUB_WORKSPACE/out-v11/YUB-Presenter-V11.blend" "$GITHUB_WORKSPACE/out-v11"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YUB-V11-inspection
+          path: out-v11/*.png
