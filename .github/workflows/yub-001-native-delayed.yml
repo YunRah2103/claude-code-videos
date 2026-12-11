@@ -1,0 +1,148 @@
+name: YUB 001 native delayed segment recovery
+on:
+  push:
+    branches: [yub-001-dedicated-render]
+    paths: [.github/workflows/yub-001-native-delayed.yml]
+permissions:
+  contents: read
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 53
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ["05", "09"]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Register encrypted input mailbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          vault="$RUNNER_TEMP/yub-native"
+          mkdir -p "$vault"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$vault/job-private.pem" 2>/dev/null
+          openssl pkey -in "$vault/job-private.pem" -pubout -out "$vault/job-public.pem"
+          payload="$(base64 -w0 "$vault/job-public.pem")"
+          for attempt in $(seq 1 35); do
+            if gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/.yub-render/inbox/pub-$(printf "%02d" "$((10#$PART+20))").pem" -f message="Register public key for render segment $PART" -f branch="$GITHUB_REF_NAME" -f content="$payload" >/dev/null 2>"$vault/mailbox.err"; then
+              exit 0
+            fi
+            sleep "$((2 + RANDOM % 7))"
+          done
+          cat "$vault/mailbox.err" >&2
+          exit 1
+      - name: Install the pinned Blender renderer and grade tools
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/yub-native"
+          urlpath='Blender4.3/blender-4.3.2-linux-x64.tar.xz'
+          fetched=0
+          for mirror in https://download.blender.org/release https://ftp.nluug.nl/pub/graphics/blender/release https://ftp.halifax.rwth-aachen.de/blender/release https://mirrors.ocf.berkeley.edu/blender/release; do
+            if curl -fsSL --retry 2 --retry-all-errors --max-time 150 "$mirror/$urlpath" -o blender.tar.xz; then
+              fetched=1; break
+            fi
+          done
+          test "$fetched" -eq 1
+          expected=4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6
+          printf '%s  blender.tar.xz\n' "$expected" | sha256sum --check -
+          tar -xf blender.tar.xz
+          rm blender.tar.xz
+          python3 -m venv .venv
+          .venv/bin/pip -q install OpenEXR==3.5.5 opencolorio==2.6.0 oidn==0.2.1 Pillow scipy
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Receive the input decryption envelope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          vault="$RUNNER_TEMP/yub-native"
+          for attempt in $(seq 1 145); do
+            if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/.yub-render/inbox/answer-$(printf "%02d" "$((10#$PART+20))").b64?ref=$GITHUB_REF_NAME" > "$vault/message.b64" 2>/dev/null; then
+              base64 -d "$vault/message.b64" > "$vault/job-pass.bin"
+              exit 0
+            fi
+            sleep "$((5+ RANDOM % 4))"
+          done
+          echo "The workstation delivery key did not arrive." >&2
+          exit 1
+      - name: Render native cinema frames and encode the segment
+        run: |
+          set -euo pipefail
+          umask 077
+          vault="$RUNNER_TEMP/yub-native"
+          cd "$vault"
+          openssl pkeyutl -decrypt -inkey job-private.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in job-pass.bin -out picture.pass
+          while IFS= read -r line; do printf '%s' "$line" | base64 -d; done < "$GITHUB_WORKSPACE/.yub-render/production.enc" > production.bin
+          printf '%s  %s\n' d0b7f6ff24fd9c6c5b04b1b3feb8c44699eaa6156bb52f7516b7a2f1afac82cd production.bin | sha256sum --check -
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:picture.pass -in production.bin | tar xzf -
+          rm -f picture.pass job-pass.bin job-private.pem
+          blender="$vault/blender-4.3.2-linux-x64/blender"
+          export YUB_OCIO="$vault/blender-4.3.2-linux-x64/4.3/datafiles/colormanagement/config.ocio"
+          export YUB_THREADS=4
+          export YUB_DENOISE_THREADS=1
+          export YUB_SCALE=100
+          export YUB_SAMPLES=7
+          export OMP_NUM_THREADS=1
+          export OPENBLAS_NUM_THREADS=1
+          "$blender" -b -t 4 -P source/build.py > build.log 2>&1
+          test -s source/YUB-001-Widowmaker.blend || { tail -50 build.log; exit 1; }
+          start=$((10#$PART * 42 + 1))
+          end=$((start + 41))
+          export YUB_FRAMES="$(seq -s, "$start" "$end")"
+          export YUB_OUTPUT="$vault/renders"
+          if [[ "$PART" == 00 || "$PART" == 01 ]]; then export YUB_HDR_HAZE=1; fi
+          .venv/bin/python source/grade_linear.py "$YUB_OUTPUT" --wait-for 42 > grade.log 2>&1 &
+          grade_pid=$!
+          trap 'kill "$grade_pid" 2>/dev/null || true' EXIT
+          "$blender" -b source/YUB-001-Widowmaker.blend -t 4 -P source/render_linear.py > render.log 2>&1 &
+          render_pid=$!
+          while kill -0 "$render_pid" 2>/dev/null; do
+            sleep 20
+            grep '^YUB |' render.log | tail -1 || true
+          done
+          wait "$render_pid" || { tail -80 render.log; exit 1; }
+          test "$(find "$YUB_OUTPUT/linear" "$YUB_OUTPUT/graded" -maxdepth 1 -type f \( -name '[0-9]*.exr' -o -name '[0-9]*.png' \) -printf '%f\n' | cut -d. -f1 | sort -u | wc -l)" -eq 42 || { tail -85 render.log; exit 1; }
+          wait "$grade_pid" || { cat grade.log; exit 1; }
+          test "$(find "$YUB_OUTPUT/graded" -maxdepth 1 -name '[0-9]*.png' | wc -l)" -eq 42
+          mkdir -p output "$GITHUB_WORKSPACE/result"
+          ffmpeg -v error -framerate 24 -start_number "$start" -i "$YUB_OUTPUT/graded/%04d.png" -frames:v 42 -an -c:v libx264 -crf 17 -preset medium -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart output/segment.mp4
+          for st in 48 178 228 392 632 790; do
+            if ((st >= start && st <= end)); then
+              printf -v f "%04d" "$st"; cp "$YUB_OUTPUT/graded/$f.png" "output/still-$f.png"
+            fi
+          done
+          printf '%s %s %s\n' "$PART" "$start" "$end" > output/range.txt
+          cat > editor.pub <<'PUBLIC_KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAmUcIi4KwGT4qtGrwjE0J
+          RsvnitK7ll+ENFr7+3M70sJRIHvKxUlr/UAa7gwyKens32X2ztggapzhUxYmYhGi
+          b/vsqH70JsVzzZunFMHIX/4+Rw1ip783nYblRf0q1vMFt3uBAmvhOsibAjjQM1+D
+          3otw43n1DBY5x9MCvy+HmsBtxEZyGSNXd3P57JFG8sKrDcw5PFYZab0aogmhe6Pv
+          XXPmcvo5aPUkYZWle72yIPqDneQQESLoAtha6A2CAbXwHNgExUfJxgHE0rnACAFu
+          lJEReJBq8UeAafcZFPpr+OdnfrsypYdeNGtvNk4FL/knWC1TqSedE68frOUxibUG
+          WyDApQhMa2dURnqM5k5JGNFrlg/TfTB4fyM19j+bUp2Y0DiWD/cM/1nyoyKk6pp6
+          d3pBVsa94pDsxx8o3eOqpwwLzAq8PQYaFRSk3QHIu/UhODuY4Bgb+wWzRbIkvafO
+          YGDf+x9HLlV3GO8WlbA/RqPybg1U1iLCJ9S5UxLNM8ErAgMBAAE=
+          -----END PUBLIC KEY-----
+          PUBLIC_KEY
+          openssl rand -hex 32 > output.pass
+          openssl pkeyutl -encrypt -pubin -inkey editor.pub -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in output.pass -out "$GITHUB_WORKSPACE/result/key.bin"
+          tar -C output -cf - . | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass file:output.pass -out "$GITHUB_WORKSPACE/result/payload.bin"
+          rm -f output.pass
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub-001-native-${{ matrix.part }}
+          path: result/
+          retention-days: 1
+          if-no-files-found: error
