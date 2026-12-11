@@ -1,0 +1,61 @@
+name: YUB 001 Orus narration
+on:
+  push:
+    branches: [yub-001-widowmaker-orus]
+    paths: [.github/workflows/yub-001-widowmaker-orus.yml]
+permissions:
+  contents: read
+jobs:
+  narration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Generate the five Orus lines using the existing Gemini setup
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: python
+        run: |
+          import os, sys, time
+          from pathlib import Path
+          sys.path.insert(0, os.getcwd())
+          from tools.gemini_tts import request_body, generate, Turn
+          lines = [["01","They called this Porsche the Widowmaker. And for good reason.","Read in 3.7 seconds. Give the first sentence a firm and intimate delivery. A brief pause before the second."],["02","In nineteen seventy-eight, Porsche put an intercooler beneath that tail. The European three-point-three made three hundred P S.","Brisk and completely clear, with gentle emphasis on intercooler and three hundred P S. Aim for 5.8 seconds."],["03","There's a beat after you press the throttle. Then the boost arrives, all at once.","A knowing pause, then an understated lift in energy at the word then. Aim for 4.6 seconds."],["04","With the flat-six behind the rear axle, lifting suddenly in a bend could bring the tail around.","Controlled and matter-of-fact, speaking like a respected road tester. Aim for 5.9 seconds."],["05","You arrive with a little more respect than you left with.","Softly, with a hint of a smile. Underplay the ending, no theatrical drop. Aim for 4 seconds."]]
+          base = "Mature British automotive journalist, firm and conversational. Natural breaths and no music. Say Porsche with two syllables. Speak exactly the provided words and nothing else. Start immediately."
+          for i, (take, words, direction) in enumerate(lines):
+              if i:
+                  time.sleep(25)
+              body = request_body([Turn(words)], model="gemini-3.8-flash-tts", voice="Orus", style=base + " " + direction)
+              generate(body, Path("out/orus") / (take + ".wav"))
+      - name: Encrypt audio for the editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out/transfer
+          cat > "$RUNNER_TEMP/yub-receive.pub" <<'PUBLIC_KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAmUcIi4KwGT4qtGrwjE0J
+          RsvnitK7ll+ENFr7+3M70sJRIHvKxUlr/UAa7gwyKens32X2ztggapzhUxYmYhGi
+          b/vsqH70JsVzzZunFMHIX/4+Rw1ip783nYblRf0q1vMFt3uBAmvhOsibAjjQM1+D
+          3otw43n1DBY5x9MCvy+HmsBtxEZyGSNXd3P57JFG8sKrDcw5PFYZab0aogmhe6Pv
+          XXPmcvo5aPUkYZWle72yIPqDneQQESLoAtha6A2CAbXwHNgExUfJxgHE0rnACAFu
+          lJEReJBq8UeAafcZFPpr+OdnfrsypYdeNGtvNk4FL/knWC1TqSedE68frOUxibUG
+          WyDApQhMa2dURnqM5k5JGNFrlg/TfTB4fyM19j+bUp2Y0DiWD/cM/1nyoyKk6pp6
+          d3pBVsa94pDsxx8o3eOqpwwLzAq8PQYaFRSk3QHIu/UhODuY4Bgb+wWzRbIkvafO
+          YGDf+x9HLlV3GO8WlbA/RqPybg1U1iLCJ9S5UxLNM8ErAgMBAAE=
+          -----END PUBLIC KEY-----
+          PUBLIC_KEY
+          tar -C out/orus -czf "$RUNNER_TEMP/orus.tar.gz" 01.wav 02.wav 03.wav 04.wav 05.wav
+          openssl rand -hex 32 > "$RUNNER_TEMP/yub-password"
+          openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/yub-receive.pub" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$RUNNER_TEMP/yub-password" -out out/transfer/key.bin
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass file:"$RUNNER_TEMP/yub-password" -in "$RUNNER_TEMP/orus.tar.gz" -out out/transfer/orus.bin
+          rm -f "$RUNNER_TEMP/yub-password" "$RUNNER_TEMP/orus.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub-001-orus-encrypted
+          path: out/transfer/
+          if-no-files-found: error
+          retention-days: 1
