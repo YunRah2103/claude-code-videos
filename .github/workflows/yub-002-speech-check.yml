@@ -1,0 +1,84 @@
+name: YUB 002 Orus transcript QA
+on:
+  push:
+    branches: [yub-002-perfume]
+    paths: [.github/workflows/yub-002-speech-check.yml]
+permissions:
+  contents: read
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ["00"]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: .yub-render/verify
+      - name: Register encrypted input mailbox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          vault="$RUNNER_TEMP/yub-native"
+          mkdir -p "$vault"
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$vault/job-private.pem" 2>/dev/null
+          openssl pkey -in "$vault/job-private.pem" -pubout -out "$vault/job-public.pem"
+          payload="$(base64 -w0 "$vault/job-public.pem")"
+          for attempt in $(seq 1 35); do
+            if gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/.yub-render/verify/inbox/pub-$(printf "%02d" "$((10#$PART))").pem" -f message="Register public key for render segment $PART" -f branch="$GITHUB_REF_NAME" -f content="$payload" >/dev/null 2>"$vault/mailbox.err"; then
+              exit 0
+            fi
+            sleep "$((2 + RANDOM % 7))"
+          done
+          cat "$vault/mailbox.err" >&2
+          exit 1
+      - name: Prepare speech check
+        run: |
+          cd "$RUNNER_TEMP/yub-native"
+          python3 -m venv .venv
+          .venv/bin/pip -q install faster-whisper==1.2.1
+          .venv/bin/python -c 'from faster_whisper import WhisperModel; WhisperModel("base.en", device="cpu", compute_type="int8")'
+      - name: Receive the input decryption envelope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          vault="$RUNNER_TEMP/yub-native"
+          for attempt in $(seq 1 145); do
+            if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/.yub-render/verify/inbox/answer-$(printf "%02d" "$((10#$PART))").b64?ref=$GITHUB_REF_NAME" > "$vault/message.b64" 2>/dev/null; then
+              base64 -d "$vault/message.b64" > "$vault/job-pass.bin"
+              exit 0
+            fi
+            sleep "$((5+ RANDOM % 4))"
+          done
+          echo "The workstation delivery key did not arrive." >&2
+          exit 1
+      - name: Render native cinema frames and encode the segment
+        run: |
+          set -euo pipefail
+          umask 077
+          vault="$RUNNER_TEMP/yub-native"
+          cd "$vault"
+          openssl pkeyutl -decrypt -inkey job-private.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in job-pass.bin -out picture.pass
+          while IFS= read -r line; do printf '%s' "$line" | base64 -d; done < "$GITHUB_WORKSPACE/.yub-render/verify/check.enc" > production.bin
+          printf '%s  %s\n' 4f874e3db21d71cfad1db0cacd0221a835ae859a2305fc181bb3891e378bd11a production.bin | sha256sum --check -
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:picture.pass -in production.bin -out sound.flac
+          rm picture.pass job-pass.bin job-private.pem
+          .venv/bin/python - <<'PYTHON'
+          from faster_whisper import WhisperModel
+          model=WhisperModel("base.en",device="cpu",compute_type="int8",local_files_only=True)
+          for group in model.transcribe("sound.flac",word_timestamps=True,language="en")[0]:
+              for w in group.words:
+                  print("WORD", w.start, w.end, w.word)
+          PYTHON
