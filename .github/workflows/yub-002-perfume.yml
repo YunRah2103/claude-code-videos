@@ -36,7 +36,7 @@ jobs:
           WXoHPOqRp/HspGxyHqA/e0aaE2hmZP+E2Yt+h8iKjAfLAgMBAAE=
           -----END PUBLIC KEY-----
           PUBLIC_KEY
-          tar -C out/orus -czf "$RUNNER_TEMP/orus.tar.gz" take-*.wav
+          tar -C out/orus -czf "$RUNNER_TEMP/orus.tar.gz" take-1.wav take-2.wav take-3.wav
           openssl rand -hex 32 > "$RUNNER_TEMP/yub-password"
           openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/yub-receive.pub" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$RUNNER_TEMP/yub-password" -out out/transfer/key.bin
           openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass file:"$RUNNER_TEMP/yub-password" -in "$RUNNER_TEMP/orus.tar.gz" -out out/transfer/orus.bin
