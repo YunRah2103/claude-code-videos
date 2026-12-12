@@ -1,0 +1,49 @@
+name: YUB 002 Orus narration
+on:
+  push:
+    branches: [yub-002-perfume]
+    paths: [.github/workflows/yub-002-perfume.yml]
+permissions:
+  contents: read
+jobs:
+  narration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Generate the three Orus takes using the existing Gemini setup
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m production.yub002.takes --confirmed-free-tier
+      - name: Encrypt audio for the editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out/transfer
+          cat > "$RUNNER_TEMP/yub-receive.pub" <<'PUBLIC_KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAv+cxWTflHuyZf+XbU8Iz
+          D4MRDrtDh5k+YeWhjzdcRMPfcE7l/8CU8D6d7ya6P6/dULbftUKElsMH2wpd793H
+          eEmXZ7sll3Nb4Fc9N7MJ9JcXpfl8R+auhtpDRU6LvgbWjaBPbNAKdleLut9hlptD
+          SIYNXXswB8//DoVmYBMbzRJJ6Wr5dVGLqqZMR8D7NZ+hcRJz+kxFtbZ3RYz9Jfh3
+          +01kTWJ8qJGcKWpdxdCppvepmGunebmn4HlAErMIKlapSMoEfFKA7hS/K+GsIJT9
+          XP4j+JESGH9jluLgpJj7ArT6Q9zfPNgvnCoTRQmPwmtVn178Vkd+NFJ5zNMsYpPm
+          ERnwdP3JWrK+AkF7xFdjOndp1hvpVkXmE6iblhemlIA5elfR4uvxLPKqBPN7rZ+v
+          elJ5ic5bTqBqIbdSAKlXMltenyJZIekXI87r6diib3oU8ej5fBwiFQSTr66lvrOv
+          WXoHPOqRp/HspGxyHqA/e0aaE2hmZP+E2Yt+h8iKjAfLAgMBAAE=
+          -----END PUBLIC KEY-----
+          PUBLIC_KEY
+          tar -C out/orus -czf "$RUNNER_TEMP/orus.tar.gz" take-*.wav
+          openssl rand -hex 32 > "$RUNNER_TEMP/yub-password"
+          openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/yub-receive.pub" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$RUNNER_TEMP/yub-password" -out out/transfer/key.bin
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 -pass file:"$RUNNER_TEMP/yub-password" -in "$RUNNER_TEMP/orus.tar.gz" -out out/transfer/orus.bin
+          rm -f "$RUNNER_TEMP/yub-password" "$RUNNER_TEMP/orus.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yub-002-orus-encrypted
+          path: out/transfer/
+          if-no-files-found: error
+          retention-days: 5
