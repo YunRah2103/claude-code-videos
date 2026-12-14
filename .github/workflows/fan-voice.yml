@@ -1,0 +1,38 @@
+name: Fan car voice
+on:
+  push:
+    branches: [yub-003-fan]
+    paths: ['.github/workflows/fan-voice.yml']
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python - <<'PY'
+          from tools.gemini_tts import Turn, request_body, generate
+          from pathlib import Path
+          import wave
+          script="This is a Formula One vacuum cleaner. That massive fan sucked the car onto the track. Brabham said it was for cooling. Funny how well it cornered. In Sweden, it won by thirty-four seconds. The win stood. Brabham withdrew the car. Genius or cheating?"
+          body=request_body([Turn(script)],model='gemini-3.8-flash-tts',voice='Orus',style="Energetic British motoring presenter talking to a friend, fast, crisp and conversational. Start instantly and read verbatim in eighteen seconds with minimal pauses. Wry amusement on cooling, dry sarcasm on cornered. Punch thirty-four, genuinely ask the last question. Pronounce Brabham as BRAB-um.")
+          generate(body,Path('take.wav'))
+          with wave.open('take.wav') as f: print(f.getnframes()/f.getframerate())
+          PY
+          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFxdStnb1NiVjVuQVJWUVhib2IvOApPdWhlS1R6U2tTQ05EMURUYzNwTmhpRjR5WitUQ292QmdKdDJtc0FwTkJlV09sR2dxSUZhckJ5OHdaeFljbjVnCi9XTE9SLzB6akRtdTRNU2RqMlVNWGtTSHlPNG4wbi9zTzJqM21RZ2VPNEI0MDRpWUxmRDZNSWRDYmRkYlJTOWoKZk9VQVFwRFFNdzhyU3VJWHFaYmNKTm93R1BLR0RqcXZIdnFQNHBxd29nLzV5amY3TTBCTlhTUzZOYU5IbjNjUwprSlRKOUtBUy9SUmN6Ykl2dW1Ud1FwR0lWbzd0ZERuMkUwUC9tYnA5RTFLb1BsbS9SQnFRT2hTZ2hFRC94RlloCjFvaTh0MnZtS0dYYjQ0bHZuV0Vyb2Y4QWpScXg0SUE4YjZmWndlNFhJbVh4dG8zcW13bHpjRmlLSUplNzVPbmQKUmg2bFU1OWh5U3VjZTJvS0tBSnA5U1F6YWZXZzhHQjYwL29tWU95VXpnMDBjZklqV0JlL3c0WGhabmZld3BSdQpzdWxlZm5Ia1FQZHYxekNsMytlZ3Q2d2tmdXZUZHByNTBRc2ltbUJySVdzZnVlVXRobG13TTRabzl1cXJtVW9TClM1TEdVT3haQ3FlNVBoelFodUwyOEd5dW9xRW1SWHNqUk5KeUZuM2IxYzdqQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > pub
+          openssl rand -hex 32 > pass
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:pass -in take.wav -out take.enc
+          openssl pkeyutl -encrypt -pubin -inkey pub -in pass -out pass.enc
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: orus003
+          path: |
+            take.enc
+            pass.enc
+          retention-days: 1
