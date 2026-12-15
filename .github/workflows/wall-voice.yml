@@ -1,0 +1,32 @@
+name: Wall ride voice
+on:
+  push:
+    branches: [yub-004-voice]
+    paths: ['.github/workflows/wall-voice.yml']
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python - <<'PY'
+          from tools.gemini_tts import Turn, request_body, generate
+          from pathlib import Path
+          import wave
+          script="This NASCAR driver pulled off a video game glitch in real life. Ross Chastain was about to be eliminated. So he tried something ridiculous. He rode the wall, flew past five cars and qualified for the championship finale. NASCAR banned the move the following year."
+          body=request_body([Turn(script)],model='gemini-3.8-flash-tts',voice='Orus',style="Energetic British motoring presenter talking to a friend, fast, crisp and conversational. Start instantly and read verbatim in eighteen seconds with minimal pauses. Disbelief on ridiculous. Escalate into excited live commentary on five cars. A knowing punchline on banned.")
+          generate(body,Path('take.wav'))
+          with wave.open('take.wav') as f: print(f.getnframes()/f.getframerate())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: orus004
+          path: take.wav
+          retention-days: 1
