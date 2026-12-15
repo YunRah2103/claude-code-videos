@@ -1,0 +1,59 @@
+name: Martinsville • Cycles
+on:
+  push:
+    branches: [yub-004-production]
+    paths: ['.github/workflows/cup.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [2,8,16]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: YUB004
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          openssl genrsa -out "$RUNNER_TEMP/rsa" 2048 2>/dev/null
+          openssl rsa -in "$RUNNER_TEMP/rsa" -pubout -out public.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-${{ matrix.part }}
+          path: public.pem
+          retention-days: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update -qq > /dev/null
+          sudo apt-get install -qq -y ffmpeg libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libgl1 > /dev/null
+          python -m venv /tmp/env
+          source /tmp/env/bin/activate
+          pip install -q bpy==4.3.0 "numpy<2"
+          for i in {1..80};do
+            git fetch -q origin yub-004-production
+            if git show FETCH_HEAD:YUB004/cup.txt > /tmp/list 2>/dev/null && grep -q "^$PART " /tmp/list;then break;fi
+            sleep 10
+          done
+          grep "^$PART " /tmp/list | cut -d' ' -f2 | base64 -d | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/rsa" -pkeyopt rsa_padding_mode:oaep -out /tmp/pass
+          base64 -d YUB004/picture.enc | openssl enc -d -aes-256-cbc -pbkdf2 -pass file:/tmp/pass | tar xzf -
+          mkdir frames
+          python episode.py > /tmp/buildlog || (tail /tmp/buildlog;exit 1)
+          start=$((PART*21+1))
+          python -c 'import bpy,os; bpy.ops.wm.open_mainfile(filepath=os.path.abspath("Speedway.blend"));exec(open("render.py").read())' -- $(seq $start $((start+20))) > /tmp/renderlog || (tail /tmp/renderlog;exit 1)
+          ffmpeg -v error -framerate 24 -start_number "$start" -i frames/%04d.png -c:v libx264 -crf 12 -preset fast -pix_fmt yuv420p -vf 'scale=in_range=full:out_range=tv:out_color_matrix=bt709' -color_primaries bt709 -color_trc bt709 -colorspace bt709 part.mp4
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:/tmp/pass -in part.mp4 -out part.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shot-${{ matrix.part }}
+          path: part.enc
+          retention-days: 3
